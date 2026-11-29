@@ -451,6 +451,7 @@ class _WithdrawSheetState extends ConsumerState<_WithdrawSheet> {
         bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
       ),
       child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

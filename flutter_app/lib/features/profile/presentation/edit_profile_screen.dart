@@ -650,6 +650,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ),
       ),
       body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         // Le dégagement en bas, sinon « Enregistrer » finit sous la barre
         // d'onglets : il se voit, il ne se touche pas.
         padding: EdgeInsets.fromLTRB(

@@ -263,17 +263,14 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       const SizedBox(height: AppSpacing.xl),
     ];
 
-    // Un appui hors d'un champ, ou un défilement, ferme le clavier.
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: AbsorbPointer(
-        absorbing: _locked || _saving,
-        child: ListView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: children,
-        ),
+    // Un défilement ferme le clavier (un appui dans le vide aussi : c'est
+    // `KeyboardDismissOnTap`, autour de toute l'app).
+    return AbsorbPointer(
+      absorbing: _locked || _saving,
+      child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: children,
       ),
     );
   }

@@ -22,6 +22,7 @@ import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/app/design_system/theme.dart';
 import 'package:aji_tfarraj/app/theme/theme_mode_provider.dart';
 import 'package:aji_tfarraj/app/monitoring/provider_observer.dart';
+import 'package:aji_tfarraj/app/keyboard_dismiss.dart';
 import 'package:aji_tfarraj/features/notifications/data/notification_repository.dart';
 
 void main() async {
@@ -209,7 +210,9 @@ class _AjiTfarrajAppState extends ConsumerState<AjiTfarrajApp> {
         // theme change. Keying the navigator subtree by resolved brightness
         // forces a full rebuild so every screen picks up the new colors.
         builder: (context, child) {
-          final content = child ?? const SizedBox.shrink();
+          // Un appui hors d'un champ ferme le clavier, sur tous les écrans.
+          final content =
+              KeyboardDismissOnTap(child: child ?? const SizedBox.shrink());
           return KeyedSubtree(
             key: ValueKey(resolvedBrightness),
             // AppGate overlays the update prompt + biometric lock. Skipped in
