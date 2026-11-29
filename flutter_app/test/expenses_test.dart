@@ -316,6 +316,43 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(c.money(795)), findsOneWidget);
       });
+
+      testWidgets(
+          '« Enregistrer » reste au-dessus du clavier (${locale.name})',
+          (tester) async {
+        tester.view.physicalSize = const Size(375 * 3, 812 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+
+        await tester.pumpWidget(_app(
+            locale,
+            prefs,
+            const ExpenseFormScreen(
+                args: ExpenseFormArgs(category: 'audience'))));
+        await tester.pumpAndSettle();
+
+        final c = AppStrings(locale).expenses;
+        // Du public payé : le champ « Montant par personne » apparaît.
+        await tester.tap(find.byIcon(Icons.add).first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField).first);
+        await tester.enterText(find.byType(TextField).first, '50');
+
+        // Le pavé numérique ouvert : 300 px du bas de l'écran.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(c.money(250)), findsOneWidget);
+        final save = find.text(c.save);
+        expect(save, findsOneWidget);
+        expect(tester.getBottomLeft(save).dy, lessThanOrEqualTo(812 - 300));
+        await tester.tap(save);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      });
     }
   });
 }

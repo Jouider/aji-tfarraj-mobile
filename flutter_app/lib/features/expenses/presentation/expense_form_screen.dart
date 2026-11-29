@@ -155,25 +155,37 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
             ),
         ],
       ),
-      body: options.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => ExpenseLoadError(
-          copy: c,
-          onRetry: () => ref.invalidate(expenseFormOptionsProvider),
-        ),
-        data: (o) => _form(c, d, o),
-      ),
-      bottomNavigationBar: options.valueOrNull == null || _locked
-          ? null
-          : _TotalBar(
+      // Le total et « Enregistrer » restent dans le corps, pas dans
+      // `bottomNavigationBar` : celui-ci passe sous le clavier, et le pavé
+      // numérique de l'iPhone n'a pas de touche pour le fermer — le bouton
+      // devenait inaccessible après avoir tapé un montant.
+      body: Column(
+        children: [
+          Expanded(
+            child: options.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, __) => ExpenseLoadError(
+                copy: c,
+                onRetry: () => ref.invalidate(expenseFormOptionsProvider),
+              ),
+              data: (o) => _form(c, d, o),
+            ),
+          ),
+          if (options.valueOrNull != null && !_locked)
+            _TotalBar(
               copy: c,
               draft: d,
               dayStaffRate: options.valueOrNull!.dayStaffRate,
               saving: _saving,
               editing: _existing?.isRefused == true,
-              onSave: () => _save(c, options.valueOrNull!),
+              onSave: () {
+                FocusScope.of(context).unfocus();
+                _save(c, options.valueOrNull!);
+              },
               recompute: _sync,
             ),
+        ],
+      ),
     );
   }
 
@@ -251,11 +263,17 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       const SizedBox(height: AppSpacing.xl),
     ];
 
-    return AbsorbPointer(
-      absorbing: _locked || _saving,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: children,
+    // Un appui hors d'un champ, ou un défilement, ferme le clavier.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: AbsorbPointer(
+        absorbing: _locked || _saving,
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: children,
+        ),
       ),
     );
   }
