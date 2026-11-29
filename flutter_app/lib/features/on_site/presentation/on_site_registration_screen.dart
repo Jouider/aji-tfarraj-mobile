@@ -362,6 +362,7 @@ class _OnSiteRegistrationScreenState
         ),
         Expanded(
           child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: switch (_step) {
               0 => _buildPhotoStep(s),

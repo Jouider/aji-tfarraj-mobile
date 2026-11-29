@@ -83,6 +83,7 @@ class _CastingBookScreenState extends ConsumerState<CastingBookScreen> {
         data: (data) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(castingBookProvider),
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxl),
             children: [

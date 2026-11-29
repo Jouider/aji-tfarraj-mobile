@@ -11,6 +11,10 @@ langue).
   tapé un montant (ex. le montant par personne du public payé), le bouton
   restait inaccessible. Le total et le bouton remontent maintenant au-dessus
   du clavier, et un appui hors d'un champ ou un défilement le ferme.
+- **Clavier, sur tous les écrans** : un appui dans le vide ferme le clavier
+  (le pavé numérique et le pavé téléphone de l'iPhone n'ont pas de touche
+  pour ça). Un défilement le ferme aussi dans les formulaires à chiffres :
+  inscription sur place, profil, retrait Wafacash, book casting.
 
 ## 1.1.29 (66) — à publier (stores le 28/11 au plus tard)
 
