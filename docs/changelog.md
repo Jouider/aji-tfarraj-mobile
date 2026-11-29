@@ -4,6 +4,14 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## 1.1.30 (67) — à publier
+
+- **« Ma caisse » : « Enregistrer » ne se cache plus sous le clavier.** Le
+  pavé numérique de l'iPhone n'a pas de touche pour se fermer : après avoir
+  tapé un montant (ex. le montant par personne du public payé), le bouton
+  restait inaccessible. Le total et le bouton remontent maintenant au-dessus
+  du clavier, et un appui hors d'un champ ou un défilement le ferme.
+
 ## 1.1.29 (66) — à publier (stores le 28/11 au plus tard)
 
 - **Campagnes dans l'app** : une fenêtre à l'ouverture et des bannières sur
