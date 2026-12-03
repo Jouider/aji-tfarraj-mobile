@@ -4,7 +4,7 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
-## 1.1.30 (67) — à publier
+## 1.1.31 (68) — à publier
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
   annulée par le public lui-même, jusqu'au début du tournage (depuis le
@@ -22,6 +22,8 @@ langue).
   Confirmée, Billet), date / heure / lieu (avec l'itinéraire) / chaîne en
   tuiles, et le numéro à copier d'un toucher. Le statut s'affiche
   maintenant en arabe dans l'app en arabe.
+
+## 1.1.30 (67) — construite le 29 novembre 2026
 
 - **« Ma caisse » : « Enregistrer » ne se cache plus sous le clavier.** Le
   pavé numérique de l'iPhone n'a pas de touche pour se fermer : après avoir
