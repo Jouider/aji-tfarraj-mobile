@@ -9,6 +9,7 @@ import 'package:aji_tfarraj/app/copywriting/waitlist_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/departure_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/support_chat_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/reservation_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/wafacash_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/staff_pay_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/expenses_copy.dart';
@@ -1412,6 +1413,11 @@ class AppStrings {
   TicketScreenCopy get ticketScreen => locale == AppLocale.fr
       ? const TicketScreenCopyFr()
       : const TicketScreenCopyAr();
+
+  /// « Ma réservation », and giving a place back.
+  ReservationCopy get reservation => locale == AppLocale.fr
+      ? const ReservationCopyFr()
+      : const ReservationCopyAr();
 
   WafacashCopy get wafacash => locale == AppLocale.fr
       ? const WafacashCopyFr()

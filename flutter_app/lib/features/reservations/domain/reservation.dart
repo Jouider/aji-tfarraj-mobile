@@ -45,6 +45,16 @@ class Reservation {
 
   bool get waitlistComing => onWaitlist && waitlist == 'coming';
 
+  /// A confirmed seat can be given back until the recording starts: someone
+  /// who says they won't come is worth more than an empty chair. The server
+  /// says the same; a recording with no date yet is still ahead.
+  bool canFreeSeatAt(DateTime now) {
+    if (status != 'approved') return false;
+    if (ticket?.isCheckedIn ?? false) return false;
+    final start = show?.startsAt;
+    return start == null || now.isBefore(start);
+  }
+
   /// Create Reservation from JSON (snake_case from API)
   factory Reservation.fromJson(Map<String, dynamic> json) {
     // Parse show first so we can use it for ticket context

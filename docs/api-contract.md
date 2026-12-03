@@ -630,7 +630,9 @@ GET /api/reservations/{id}
 
 ### Cancel Reservation
 
-Cancel a pending reservation.
+Withdraw a pending request, or give back a confirmed seat the user can no
+longer use. Freeing a seat early keeps the headcount right and hands the seat
+to the waiting list instead of leaving an empty chair.
 
 ```
 POST /api/reservations/{id}/cancel
@@ -640,7 +642,17 @@ POST /api/reservations/{id}/cancel
 
 ⚠️ **Authorization:** User must own this reservation.
 
-⚠️ **Allowed only when status is:** `pending_review` or `contacting`
+⚠️ **Allowed when status is:** `pending_review`, `contacting`, or `approved`.
+An `approved` reservation can be cancelled only until the recording starts
+(`episode.starts_at`) and only while its ticket has not been scanned at the
+door.
+
+**When an `approved` reservation is cancelled**
+
+- Its seats go back to the episode (`reserved_seats` decreases).
+- The ticket stops opening the door and leaves `GET /api/me/ticket`.
+- `follow_up_status` becomes `cancelled` and a line is added to the staff
+  notes; staff get a « Place confirmée libérée » notification.
 
 **Path Parameters**
 
@@ -664,11 +676,21 @@ POST /api/reservations/{id}/cancel
 }
 ```
 
-**Error Response** `422 Unprocessable Entity` (invalid status)
+**Error Response** `422 Unprocessable Entity` (closed status, or ticket already scanned)
 
 ```json
 {
-  "message": "Reservation cannot be cancelled at this stage"
+  "message": "Reservation cannot be cancelled at this stage",
+  "code": "RESERVATION_NOT_CANCELLABLE"
+}
+```
+
+**Error Response** `422 Unprocessable Entity` (approved, recording already started)
+
+```json
+{
+  "message": "The recording has already started",
+  "code": "RECORDING_STARTED"
 }
 ```
 
@@ -909,7 +931,7 @@ POST /api/staff/check-in
 |--------|-------------|----------------------|
 | `pending_review` | Reservation submitted, awaiting staff review | Can cancel |
 | `contacting` | Staff is contacting the user for confirmation | Can cancel |
-| `approved` | Reservation confirmed, ticket generated | View ticket |
+| `approved` | Reservation confirmed, ticket generated | View ticket; can cancel until the recording starts |
 | `rejected` | Reservation denied by staff (see `rejection_reason`) | Submit new request |
 | `cancelled` | User cancelled the reservation | Submit new request |
 | `expired` | Reservation expired (not confirmed in time) | Submit new request |

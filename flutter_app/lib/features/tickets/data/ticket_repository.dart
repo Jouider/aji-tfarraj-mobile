@@ -350,6 +350,21 @@ class TicketRepository {
     }
   }
 
+  /// Drop the tickets of a reservation that no longer stands (the holder gave
+  /// the seat back) from the offline copy. Without this, the cache is only
+  /// rewritten while some ticket remains: cancelling the last one would leave
+  /// it there, and it would come back as « valide » with no network.
+  Future<void> forgetReservation(int reservationId) async {
+    final cached = await _loadCachedTickets();
+    final kept = cached.where((t) => t.reservationId != reservationId).toList();
+    if (kept.length == cached.length) return;
+    if (kept.isEmpty) {
+      await clearCache();
+    } else {
+      await _cacheTickets(kept);
+    }
+  }
+
   /// Clear cached tickets (useful on logout)
   Future<void> clearCache() async {
     try {
@@ -482,6 +497,23 @@ class MyTicketsNotifier extends AsyncNotifier<TicketsState> {
           t.id == ticket.id ? t.withCheckIn(at) : t,
       ],
     ));
+  }
+
+  /// The holder gave this reservation's seat back: its ticket leaves the
+  /// screen at once, and the offline copy, before the list is asked again.
+  Future<void> forgetReservation(int reservationId) async {
+    final current = state.valueOrNull;
+    if (current != null) {
+      final kept = current.tickets
+          .where((t) => t.reservationId != reservationId)
+          .toList();
+      state = AsyncData(current.copyWith(
+        tickets: kept,
+        currentPage: current.currentPage.clamp(0, kept.isEmpty ? 0 : kept.length - 1),
+      ));
+    }
+    await ref.read(ticketRepositoryProvider).forgetReservation(reservationId);
+    await refresh();
   }
 
   /// Update current page (for swiper)
