@@ -164,6 +164,14 @@ class Ticket {
     return left != null && left <= doorWindow;
   }
 
+  /// Its holder can still give the seat back: not scanned, and the recording
+  /// has not started. A ticket with no date is still ahead.
+  bool canFreeSeatAt(DateTime now) {
+    if (isCheckedIn) return false;
+    final phase = phaseAt(now);
+    return phase == TicketPhase.upcoming || phase == TicketPhase.today;
+  }
+
   /// The same ticket, as the door now knows it.
   Ticket withCheckIn(DateTime? at) => Ticket(
         id: id,

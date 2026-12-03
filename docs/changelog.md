@@ -6,6 +6,23 @@ langue).
 
 ## 1.1.30 (67) — à publier
 
+- **« Je ne peux plus venir »** : une réservation confirmée peut être
+  annulée par le public lui-même, jusqu'au début du tournage (depuis le
+  billet ou depuis « Ma réservation »). La place revient au plateau, le
+  billet n'ouvre plus la porte et disparaît de l'app, et l'équipe reçoit
+  « Place confirmée libérée » : on compte juste au lieu d'attendre
+  quelqu'un qui ne viendra pas. **Il faut le serveur à jour** : un ancien
+  serveur refuse (422) et l'app affiche « Cette réservation ne peut plus
+  être annulée. »
+- **Billet plus court** : le QR code est plus petit (un toucher l'agrandit
+  toujours), à côté du titulaire et du code, façon carte d'embarquement.
+  Tout le billet tient au-dessus des onglets.
+- **« Ma réservation » refaite** : affiche de l'émission avec le statut et
+  « Dans 6 jours », un encadré de statut avec les trois étapes (Demande,
+  Confirmée, Billet), date / heure / lieu (avec l'itinéraire) / chaîne en
+  tuiles, et le numéro à copier d'un toucher. Le statut s'affiche
+  maintenant en arabe dans l'app en arabe.
+
 - **« Ma caisse » : « Enregistrer » ne se cache plus sous le clavier.** Le
   pavé numérique de l'iPhone n'a pas de touche pour se fermer : après avoir
   tapé un montant (ex. le montant par personne du public payé), le bouton

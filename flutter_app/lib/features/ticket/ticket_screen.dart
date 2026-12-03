@@ -24,6 +24,7 @@ import 'package:aji_tfarraj/app/design_system/states.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/localization/strings.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/give_back_sheet.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/tickets/data/ticket_repository.dart';
 import 'package:aji_tfarraj/features/tickets/domain/ticket.dart';
@@ -971,52 +972,26 @@ class _TicketCardState extends ConsumerState<_TicketCard> {
               ),
               const _TearLine(height: _tearHalf * 2),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // QR first: at the door it has to be on screen without
-                    // scrolling, above the floating tab bar. A scanned QR has
-                    // done its job: the check replaces it, and it is that swap
-                    // you see at the door when it goes through.
-                    AnimatedSwitcher(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 450),
-                      switchInCurve: Curves.easeOutBack,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: ScaleTransition(scale: animation, child: child),
-                      ),
-                      child: ticket.isCheckedIn
-                          ? const _EntryConfirmed(key: ValueKey('confirmed'))
-                          : _QrPanel(
-                              key: const ValueKey('qr'),
-                              copy: copy,
-                              ticket: ticket,
-                              onTap: () => _openFullscreenQr(context, ticket),
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _TicketHolder(
-                      s: s,
-                      name: user?.displayName ?? '',
-                      avatarUrl: user?.avatarUrl,
-                      isUsed: ticket.isCheckedIn,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _TicketCodeRow(
-                      s: s,
-                      ticketCode: ticket.ticketCode,
-                      isUsed: ticket.isCheckedIn,
-                    ),
-                    TextButton(
-                      onPressed: () => context.push(
-                        Routes.reservationDetail('${ticket.reservationId}'),
-                      ),
-                      child: Text(copy.seeReservation),
-                    ),
-                  ],
+                padding: const EdgeInsets.only(top: 2, bottom: 4),
+                child: _TicketStub(
+                  s: s,
+                  ticket: ticket,
+                  holderName: user?.displayName ?? '',
+                  holderAvatarUrl: user?.avatarUrl,
+                  onEnlarge: () => _openFullscreenQr(context, ticket),
+                  onSeeReservation: () => context.push(
+                    Routes.reservationDetail('${ticket.reservationId}'),
+                  ),
+                  // Until the recording starts, someone who can no longer
+                  // come can say so: the seat goes to the waiting list.
+                  onCantCome: ticket.canFreeSeatAt(widget.clock.value)
+                      ? () => giveBackPlace(
+                            context,
+                            ref,
+                            reservationId: ticket.reservationId,
+                            confirmedSeat: true,
+                          )
+                      : null,
                 ),
               ),
             ],
@@ -1441,17 +1416,149 @@ class _DashesPainter extends CustomPainter {
   bool shouldRepaint(_DashesPainter oldDelegate) => oldDelegate.color != color;
 }
 
-// ─── Ticket Holder (identity) ────────────────────────────────────────────────
+// ─── Ticket Stub ──────────────────────────────────────────────────────────────
+
+/// What gets you in, laid out like a boarding pass: the QR beside who holds it
+/// and the ticket's code, then what you can do with it. The QR here only has to
+/// be readable; a tap fills the screen with it, so it no longer needs to take
+/// the whole width and push the rest under the tab bar. On a narrow phone the
+/// two halves stack.
+class _TicketStub extends StatelessWidget {
+  /// Below this width the identity beside the QR gets too narrow to read.
+  static const double _sideBySideFrom = 290;
+
+  /// The ticket's side margin. The action buttons carry their own padding, so
+  /// they sit closer to the edge and keep one line on a regular phone.
+  static const double _inset = 20;
+
+  final AppStrings s;
+  final Ticket ticket;
+  final String holderName;
+  final String? holderAvatarUrl;
+  final VoidCallback onEnlarge;
+  final VoidCallback onSeeReservation;
+  final VoidCallback? onCantCome;
+
+  const _TicketStub({
+    required this.s,
+    required this.ticket,
+    required this.holderName,
+    required this.holderAvatarUrl,
+    required this.onEnlarge,
+    required this.onSeeReservation,
+    required this.onCantCome,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final copy = s.ticketScreen;
+    final used = ticket.isCheckedIn;
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final width = constraints.maxWidth - _inset * 2;
+      final sideBySide = width >= _sideBySideFrom;
+      final qrSize = sideBySide
+          ? (width * 0.38).clamp(112.0, 140.0)
+          : (width * 0.62).clamp(140.0, 180.0);
+
+      // A scanned QR has done its job: the check replaces it, and it is that
+      // swap you see at the door when it goes through.
+      final qr = AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 450),
+        switchInCurve: Curves.easeOutBack,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: animation, child: child),
+        ),
+        child: used
+            ? _EntryConfirmed(
+                key: const ValueKey('confirmed'),
+                size: qrSize + _QrPanel.inset * 2,
+              )
+            : _QrPanel(
+                key: const ValueKey('qr'),
+                copy: copy,
+                ticket: ticket,
+                size: qrSize,
+                onTap: onEnlarge,
+              ),
+      );
+
+      final identity = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            sideBySide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          _HolderLine(
+            s: s,
+            name: holderName,
+            avatarUrl: holderAvatarUrl,
+            isUsed: used,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          _TicketCodeRow(s: s, ticketCode: ticket.ticketCode, isUsed: used),
+        ],
+      );
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _inset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (sideBySide)
+                  Row(
+                    children: [
+                      qr,
+                      const SizedBox(width: AppSpacing.lg),
+                      Expanded(child: identity),
+                    ],
+                  )
+                else ...[
+                  Center(child: qr),
+                  const SizedBox(height: AppSpacing.md),
+                  identity,
+                ],
+                if (!used) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  _EnlargeHint(
+                      copy: copy, onTap: onEnlarge, centered: !sideBySide),
+                ],
+                const SizedBox(height: AppSpacing.xs),
+                Divider(height: 1, color: AppColors.border),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            child: _StubActions(
+              copy: copy,
+              cantCome: s.reservation.cantCome,
+              onSeeReservation: onSeeReservation,
+              onCantCome: onCantCome,
+            ),
+          ),
+        ],
+      );
+    });
+  }
+}
 
 /// Live identity photo + name, so staff can visually confirm the ticket belongs
 /// to the person presenting it.
-class _TicketHolder extends StatelessWidget {
+class _HolderLine extends StatelessWidget {
   final AppStrings s;
   final String name;
   final String? avatarUrl;
   final bool isUsed;
 
-  const _TicketHolder({
+  const _HolderLine({
     required this.s,
     required this.name,
     required this.avatarUrl,
@@ -1461,31 +1568,41 @@ class _TicketHolder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         _HolderAvatar(
-            name: name, avatarUrl: avatarUrl, isUsed: isUsed, size: 56),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
+            name: name, avatarUrl: avatarUrl, isUsed: isUsed, size: 44),
+        const SizedBox(width: AppSpacing.sm + 2),
+        Flexible(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 name.isNotEmpty ? name : s.ticketHolderLabel,
-                style: AppTypography.h4.copyWith(fontWeight: FontWeight.w700),
-                maxLines: 1,
+                style: AppTypography.labelLarge.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                  height: 1.2,
+                ),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.verified_user_outlined,
-                      size: 13, color: AppColors.accentInk),
+                      size: 12, color: AppColors.accentInk),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
                       s.ticketHolderLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppTypography.labelSmall
-                          .copyWith(color: AppColors.textMuted, fontSize: 12),
+                          .copyWith(color: AppColors.textMuted, fontSize: 11.5),
                     ),
                   ),
                 ],
@@ -1493,6 +1610,94 @@ class _TicketHolder extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The QR is a button; this says so, and is one too.
+class _EnlargeHint extends StatelessWidget {
+  final TicketScreenCopy copy;
+  final VoidCallback onTap;
+  final bool centered;
+
+  const _EnlargeHint({
+    required this.copy,
+    required this.onTap,
+    required this.centered,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment:
+          centered ? Alignment.center : AlignmentDirectional.centerStart,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.zoom_out_map, size: 14, color: AppColors.accentInk),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  copy.tapToEnlarge,
+                  style: AppTypography.labelSmall
+                      .copyWith(color: AppColors.textMuted, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The reservation behind the ticket, and the way to give the seat back.
+class _StubActions extends StatelessWidget {
+  final TicketScreenCopy copy;
+  final String cantCome;
+  final VoidCallback onSeeReservation;
+  final VoidCallback? onCantCome;
+
+  const _StubActions({
+    required this.copy,
+    required this.cantCome,
+    required this.onSeeReservation,
+    required this.onCantCome,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = TextButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      minimumSize: const Size(0, 44),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+
+    // One line on a regular phone; on a narrow one or with big text, each
+    // takes its own line, centred, rather than overflowing.
+    return Wrap(
+      alignment: WrapAlignment.spaceAround,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        TextButton(
+          style: compact,
+          onPressed: onSeeReservation,
+          child: Text(copy.seeReservation),
+        ),
+        if (onCantCome != null)
+          TextButton(
+            style: compact.copyWith(
+              foregroundColor: WidgetStatePropertyAll(AppColors.textMuted),
+            ),
+            onPressed: onCantCome,
+            child: Text(cantCome),
+          ),
       ],
     );
   }
@@ -1553,86 +1758,73 @@ class _HolderAvatar extends StatelessWidget {
 /// A QR the door camera reads on the first try, however dark the theme: always
 /// black on white, and a tap away from filling the screen.
 class _QrPanel extends StatelessWidget {
+  /// The white margin around the code: the camera's quiet zone.
+  static const double inset = 10;
+
   final TicketScreenCopy copy;
   final Ticket ticket;
+  final double size;
   final VoidCallback onTap;
 
   const _QrPanel({
     super.key,
     required this.copy,
     required this.ticket,
+    required this.size,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final size = (constraints.maxWidth * 0.8).clamp(170.0, 240.0);
-        return Column(
-          children: [
-            Semantics(
-              button: true,
-              label: copy.qrSemantics,
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: onTap,
-                child: Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: QrImageView(
-                    data: ticket.qrToken,
-                    version: QrVersions.auto,
-                    size: size,
-                    padding: EdgeInsets.zero,
-                    backgroundColor: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.zoom_out_map, size: 14, color: AppColors.accentInk),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    copy.tapToEnlarge,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.labelSmall
-                        .copyWith(color: AppColors.textMuted, fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
+    return Semantics(
+      button: true,
+      label: copy.qrSemantics,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(inset),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: QrImageView(
+            data: ticket.qrToken,
+            version: QrVersions.auto,
+            size: size,
+            padding: EdgeInsets.zero,
+            backgroundColor: Colors.white,
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Takes the QR's place once the door has scanned it.
+/// Takes the QR's place once the door has scanned it, in the same footprint.
 class _EntryConfirmed extends StatelessWidget {
-  const _EntryConfirmed({super.key});
+  final double size;
+
+  const _EntryConfirmed({super.key, required this.size});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 104,
-      height: 104,
-      margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.successLight,
-        shape: BoxShape.circle,
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Container(
+          width: size * 0.72,
+          height: size * 0.72,
+          decoration: BoxDecoration(
+            color: AppColors.successLight,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.check_rounded,
+              size: size * 0.42, color: AppColors.successDark),
+        ),
       ),
-      child: const Icon(Icons.check_rounded,
-          size: 60, color: AppColors.successDark),
     );
   }
 }
@@ -1823,35 +2015,41 @@ class _TicketCodeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () => _copyToClipboard(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundGrey,
+    // Shrinks rather than cuts: a code that ends in « … » is no code at all.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Material(
+        color: AppColors.backgroundGrey,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                ticketCode,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: isUsed ? AppColors.textMuted : AppColors.textPrimary,
-                  letterSpacing: 1.5,
+        child: InkWell(
+          onTap: () => _copyToClipboard(context),
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  ticketCode,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        isUsed ? AppColors.textMuted : AppColors.textPrimary,
+                    letterSpacing: 1.2,
+                  ),
                 ),
-              ),
+                const SizedBox(width: AppSpacing.sm),
+                Icon(Icons.copy, size: 16, color: AppColors.accentInk),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Icon(Icons.copy, size: 18, color: AppColors.accentInk),
-          ],
+          ),
         ),
       ),
     );
