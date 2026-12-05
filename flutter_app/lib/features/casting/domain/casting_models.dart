@@ -1,4 +1,5 @@
 import 'package:aji_tfarraj/features/casting/domain/casting_pose.dart';
+import 'package:aji_tfarraj/features/videos/domain/video_item.dart';
 
 /// One shot already in the book.
 class CastingPhoto {
@@ -168,6 +169,23 @@ class CastingCall {
   /// Null when this member has not applied.
   final ApplicationStatus? applicationStatus;
 
+  /// Videos and reels, in the admin's order. Only once the call is opened.
+  final List<VideoItem> videos;
+
+  /// How many there are — the list carries the number, not the videos.
+  final int videoCount;
+
+  /// An external form the production wants filled. Only once opened; the list
+  /// carries [hasForm].
+  final String? formUrl;
+  final String? formLabel;
+  final String? formLabelAr;
+  final bool hasForm;
+
+  /// Whether members apply here, with their book. False only for a call whose
+  /// form replaces the in-app application — then no book is asked for.
+  final bool applyInApp;
+
   const CastingCall({
     required this.id,
     required this.type,
@@ -188,6 +206,13 @@ class CastingCall {
     this.maxAge,
     this.closesAt,
     this.applicationStatus,
+    this.videos = const [],
+    this.videoCount = 0,
+    this.formUrl,
+    this.formLabel,
+    this.formLabelAr,
+    this.hasForm = false,
+    this.applyInApp = true,
   });
 
   String localizedTitle(bool isAr) =>
@@ -199,6 +224,26 @@ class CastingCall {
           : description;
 
   bool get hasApplied => applicationStatus != null;
+
+  /// The button's words, or null to use the default « Remplir le formulaire ».
+  String? localizedFormLabel(bool isAr) {
+    final label = (isAr && (formLabelAr?.trim().isNotEmpty ?? false))
+        ? formLabelAr
+        : formLabel;
+    final trimmed = label?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
+  }
+
+  /// Whole days left to apply, counted on the calendar: a call closing
+  /// tonight is 0 ("dernier jour"), tomorrow 1. Null when it never closes.
+  int? daysLeft(DateTime now) {
+    final closes = closesAt;
+    if (closes == null) return null;
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(closes.year, closes.month, closes.day);
+    final days = day.difference(today).inDays;
+    return days < 0 ? 0 : days;
+  }
 
   /// Arabic rules when there are some, French otherwise — never an empty list
   /// in Arabic hiding rules that exist in French.
@@ -242,6 +287,19 @@ class CastingCall {
             : null,
         applicationStatus:
             ApplicationStatus.fromKey(json['application_status'] as String?),
+        videos: videoItemsFromJson(json['videos']),
+        videoCount: json['video_count'] is int
+            ? json['video_count'] as int
+            : videoItemsFromJson(json['videos']).length,
+        formUrl: isWebUrl(json['form_url'] as String?)
+            ? (json['form_url'] as String).trim()
+            : null,
+        formLabel: json['form_label'] as String?,
+        formLabelAr: json['form_label_ar'] as String?,
+        hasForm:
+            json['has_form'] as bool? ?? isWebUrl(json['form_url'] as String?),
+        // An older server says nothing: the app was the only way to apply.
+        applyInApp: json['apply_in_app'] as bool? ?? true,
       );
 }
 

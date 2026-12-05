@@ -28,6 +28,7 @@ import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/shows/domain/episode.dart';
 import 'package:aji_tfarraj/features/referral/data/referral_repository.dart';
+import 'package:aji_tfarraj/features/videos/presentation/reel_strip.dart';
 import 'package:aji_tfarraj/features/reservations/domain/reserve_block.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/reserve_block_view.dart';
 
@@ -153,6 +154,31 @@ class _ShowDetailContent extends ConsumerWidget {
                       description: show.localizedDescription(isAr)!),
                 ),
               ),
+            // Videos and reels the team added beside the trailer. Nothing at
+            // all when there are none: most shows have none.
+            if (show.videos.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg,
+                      AppSpacing.xl, AppSpacing.lg, AppSpacing.md),
+                  child: _VideosHeader(count: show.videos.length),
+                ),
+              ),
+              // Full width, so the strip scrolls out to the screen's edge.
+              SliverToBoxAdapter(
+                child: ReelStrip(
+                  videos: show.videos,
+                  coverUrl: show.imageUrl,
+                  labels: ReelLabels(
+                    watch: s.showDetailVideoWatch,
+                    open: s.showDetailVideoOpen,
+                    videoError: s.showDetailVideoError,
+                    linkError: s.showDetailLinkOpenError,
+                    retry: s.retry,
+                  ),
+                ),
+              ),
+            ],
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -743,6 +769,44 @@ class _DescriptionCardState extends ConsumerState<_DescriptionCard> {
           ],
         ],
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────
+// Videos
+// ─────────────────────────────────────────────────────
+
+/// "Vidéos · 3 vidéos", over the reel strip — the same heading as the cards
+/// around it, without a card: the reels go out to the screen's edge.
+class _VideosHeader extends ConsumerWidget {
+  final int count;
+
+  const _VideosHeader({required this.count});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
+    return Row(
+      children: [
+        Icon(Icons.play_circle_outline_rounded,
+            size: 16, color: AppColors.accentInk),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          s.showDetailVideos,
+          style: AppTypography.labelLarge.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const Spacer(),
+        Text(
+          s.showDetailVideoCount(count),
+          style: AppTypography.caption.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

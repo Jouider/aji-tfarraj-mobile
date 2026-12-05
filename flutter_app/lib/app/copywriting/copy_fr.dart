@@ -294,6 +294,11 @@ class RulesCopyFr {
           description:
               'Veuillez respecter les instructions du personnel et des agents de sécurité.',
         ),
+        RuleItem(
+          title: 'Objets personnels',
+          description:
+              'Vos affaires restent sous votre responsabilité. L\'organisateur décline toute responsabilité en cas de perte ou de vol.',
+        ),
       ];
 
   String get acceptance => 'J\'ai lu et j\'accepte le règlement du spectacle.';
@@ -534,6 +539,14 @@ class ShowDetailCopyFr {
   String get rulesTitle => 'Règles de participation';
   String get reserveNow => 'Réserver maintenant';
   String get soldOutCta => 'Complet';
+
+  // Vidéos & reels ajoutés par l'équipe, à côté de la bande-annonce.
+  String get videosTitle => 'Vidéos';
+  String videoCount(int n) => n == 1 ? '1 vidéo' : '$n vidéos';
+  String get videoWatch => 'Regarder';
+  String get videoOpen => 'Ouvrir';
+  String get videoError => 'Impossible de lire la vidéo.';
+  String get linkOpenError => 'Impossible d\'ouvrir le lien.';
 }
 
 /// Reserve Seats screen copy in French
@@ -998,6 +1011,51 @@ class CastingCopyFr implements CastingCopy {
   String get studioVerifiedTitle => 'Book vérifié en studio';
   String studioVerifiedOn(String date) =>
       'Photographié par notre équipe le $date';
+
+  // ── Section refaite ──
+  String get heroTitle => 'Votre prochain rôle commence ici';
+  String get heroSubtitle =>
+      'Castings, figuration et publicités : postulez en un geste.';
+  String bookProgress(int done, int total) => '$done/$total photos';
+  String get bookCta => 'Mon book';
+  String get bookReadyHint => 'Votre book est prêt : postulez !';
+  String get bookMissingHint => 'Complétez votre book pour postuler';
+  String get lastDay => 'Dernier jour';
+  String daysLeft(int days) =>
+      days == 1 ? 'Plus qu\'1 jour' : 'Plus que $days jours';
+  String get openUntilFurtherNotice => 'Ouvert';
+  String get typeCasting => 'Casting';
+  String get typePublication => 'Publicité';
+  String get seeCall => 'Voir';
+  String ageRange(int? min, int? max) => switch ((min, max)) {
+        (int a, int b) => '$a–$b ans',
+        (int a, null) => '$a ans et +',
+        (null, int b) => 'Jusqu\'à $b ans',
+        _ => '',
+      };
+
+  // ── Vidéos & reels ──
+  String get videosTitle => 'Vidéos';
+  String videoCount(int count) => count == 1 ? '1 vidéo' : '$count vidéos';
+  String get videoTile => 'Regarder';
+  String get videoOpenLink => 'Ouvrir';
+  String get videoError => 'Impossible de lire la vidéo.';
+
+  // ── Formulaire ──
+  String get formChip => 'Formulaire';
+  String get formDefaultLabel => 'Remplir le formulaire';
+  String get formCardTitle => 'Un formulaire à remplir';
+  String get formCardBody =>
+      'La production demande aussi de remplir son formulaire. Il s\'ouvre dans votre navigateur.';
+  String get formOnlyHint =>
+      'Ici, la candidature se fait par le formulaire de la production. Pas besoin de book photo.';
+  String get linkOpenError => 'Impossible d\'ouvrir le lien.';
+
+  // ── Postuler ──
+  String get completeBook => 'Compléter mon book';
+  String get applySheetTitle => 'Envoyer ma candidature';
+  String get applySheetBody =>
+      'Votre book photo et vos mensurations sont joints automatiquement.';
 }
 
 /// Staff check-in strings in French
