@@ -20,6 +20,7 @@ import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/seat_alert_button.dart';
 import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
@@ -1707,18 +1708,31 @@ class _EpisodeCard extends ConsumerWidget {
               ),
             )
           else if (isSoldOut)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.errorLight,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              ),
-              child: Text(
-                s.episodeSoldOut,
-                style: AppTypography.caption.copyWith(
-                    color: AppColors.error, fontWeight: FontWeight.w600),
-              ),
+            // Complet : le badge, et « M'alerter » pour être prévenu dès
+            // qu'une place se libère (un daté seulement : sans date, il n'y
+            // a pas encore de tournage à attendre).
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorLight,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  ),
+                  child: Text(
+                    s.episodeSoldOut,
+                    style: AppTypography.caption.copyWith(
+                        color: AppColors.error, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (episode.startsAt != null) ...[
+                  const SizedBox(height: 6),
+                  SeatAlertButton(episodeId: episode.id, showId: show.id),
+                ],
+              ],
             )
           else
             Flexible(
