@@ -9,6 +9,7 @@ import 'package:dio/dio.dart' as dio_pkg;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import 'package:aji_tfarraj/features/attribution/presentation/share_referral.dart';
 import 'package:aji_tfarraj/app/routes.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/app/design_system/shadows.dart';
@@ -20,12 +21,15 @@ import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/seat_alert_button.dart';
 import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/shows/domain/episode.dart';
 import 'package:aji_tfarraj/features/referral/data/referral_repository.dart';
+import 'package:aji_tfarraj/features/reservations/domain/reserve_block.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/reserve_block_view.dart';
 
 /// Show Detail Screen — premium cinematic layout
 class ShowDetailScreen extends ConsumerStatefulWidget {
@@ -98,34 +102,19 @@ class _ShowDetailContent extends ConsumerWidget {
     }
   }
 
-  void _showProfileIncompleteDialog(BuildContext context, WidgetRef ref) {
-    final s = ref.read(stringsProvider);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.profileIncompleteWarning),
-        content: Text(s.profileIncompleteMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(s.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              context.push(Routes.editProfile);
-            },
-            child: Text(s.completeProfileButton),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isAr = ref.watch(isRtlProvider);
     final s = ref.watch(stringsProvider);
+    // La barre « Réserver » grandit quand elle dit pourquoi la réservation ne
+    // passerait pas (« Complet » mis à part, qui tient dans le bouton) : la
+    // dernière carte doit rester lisible au-dessus.
+    final next = show.nextEpisode;
+    final barBlock = next == null
+        ? null
+        : watchReserveBlock(ref, showId: show.id, episode: next);
+    final barExplains =
+        barBlock != null && barBlock.reason != ReserveBlockReason.soldOut;
     return Stack(
       children: [
         CustomScrollView(
@@ -182,7 +171,9 @@ class _ShowDetailContent extends ConsumerWidget {
             // l'encombrement de la barre d'onglets, que MediaQuery nous donne.
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 92 + MediaQuery.of(context).padding.bottom,
+                height: 92 +
+                    (barExplains ? 64 : 0) +
+                    MediaQuery.of(context).padding.bottom,
               ),
             ),
           ],
@@ -195,18 +186,11 @@ class _ShowDetailContent extends ConsumerWidget {
           bottom: 0,
           child: _StickyReserveCTA(
             show: show,
+            // Un profil incomplet, une place déjà prise… la barre l'affiche
+            // AVANT l'appui, à la place de ce bouton (voir reserveBlockFor) :
+            // ici, plus rien ne bloque.
             onReserve: () {
-              final user = ref.read(loginAuthStateProvider).user;
-              // Block only if the server explicitly lists missing required
-              // fields. An empty missingProfileFields with profileComplete=false
-              // indicates a backend computation lag — let the user through.
-              final missingRequired = user?.missingProfileFields
-                      .where((f) => f != 'avatar' && f != 'avatar_url')
-                      .isNotEmpty ??
-                  false;
-              if (user != null && !user.profileComplete && missingRequired) {
-                _showProfileIncompleteDialog(context, ref);
-              } else if (show.nextEpisode != null) {
+              if (show.nextEpisode != null) {
                 // push, pas go : go reconstruit la pile en « émission →
                 // réservation », sans l'accueil — revenu sur l'émission, le
                 // glissement retour n'avait plus rien en dessous.
@@ -1145,6 +1129,7 @@ class _StickyReserveCTA extends ConsumerStatefulWidget {
 
 class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
   bool _isSharing = false;
+  final _blockLog = ReserveBlockLog();
 
   Future<void> _shareShow() async {
     setState(() => _isSharing = true);
@@ -1161,11 +1146,13 @@ class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
       final origin = box != null && box.hasSize
           ? box.localToGlobal(Offset.zero) & box.size
           : null;
-      await Share.share(
-        s.referralShareMessage(
-            widget.show.localizedTitle(ref.read(isRtlProvider)),
-            link.referralLink),
-        sharePositionOrigin: origin,
+      await shareReferralLink(
+        ref,
+        link: link.referralLink,
+        message: (url) => s.referralShareMessage(
+            widget.show.localizedTitle(ref.read(isRtlProvider)), url),
+        showId: widget.show.id,
+        origin: origin,
       );
     } catch (e) {
       // Show the REAL error class: 401 → session expired, 429 → rate limit,
@@ -1184,7 +1171,31 @@ class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
     final s = ref.watch(stringsProvider);
     final show = widget.show;
     final episode = show.nextEpisode;
-    final isSoldOut = episode?.isSoldOut ?? show.isSoldOut;
+
+    // Ce qui empêcherait la réservation de passer, dit AVANT l'appui : le
+    // bouton devient la sortie (« Voir ma réservation », « Compléter mon
+    // profil ») ou reste grisé quand il n'y en a pas.
+    final block = episode == null
+        ? null
+        : watchReserveBlock(ref, showId: show.id, episode: episode);
+    if (block != null) {
+      _blockLog.shown(context, ref, block,
+          showId: show.id, episodeId: episode?.id);
+    }
+    final isSoldOut = block?.reason == ReserveBlockReason.soldOut ||
+        (block == null && (episode?.isSoldOut ?? show.isSoldOut));
+    // « Complet » garde son bouton à lui ; les autres blocages ont le leur.
+    final otherBlock = isSoldOut ? null : block;
+    final blockTexts = otherBlock == null
+        ? null
+        : ReserveBlockTexts.of(
+            otherBlock,
+            s.reserveBlock,
+            isAr: ref.watch(isRtlProvider),
+            soldOutCta: s.showDetailSoldOutCta,
+          );
+    final wayOut =
+        otherBlock == null ? null : reserveBlockWayOut(context, otherBlock);
     // No confirmed date yet ("bientôt") → reservation disabled until scheduled.
     final dateUnconfirmed =
         episode != null ? episode.startsAt == null : show.startsAt == null;
@@ -1209,63 +1220,56 @@ class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
         color: AppColors.backgroundLight,
         border: Border(top: BorderSide(color: AppColors.border, width: 0.5)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Reward points badge
-          if (!isSoldOut &&
-              (episode?.rewardPoints ?? show.rewardPoints) != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                border: Border.all(
-                    color: AppColors.secondary.withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.star_rounded,
-                      color: AppColors.accentInk, size: 18),
-                  const SizedBox(height: 2),
-                  Text(
-                    '+${episode?.effectiveRewardPoints ?? show.effectiveRewardPoints}',
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.accentInk,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
+          if (otherBlock != null) ...[
+            ReserveBlockNotice(
+              block: otherBlock,
+              texts: blockTexts!,
+              compact: true,
             ),
-            const SizedBox(width: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
           ],
-
-          // Main button
-          Expanded(
-            child: SizedBox(
-              height: 52,
-              child: isSoldOut
-                  ? OutlinedButton.icon(
-                      onPressed: null,
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: AppColors.border, width: 1),
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppSpacing.radiusMd),
+          Row(
+            children: [
+              // Reward points badge
+              if (!isSoldOut &&
+                  otherBlock == null &&
+                  (episode?.rewardPoints ?? show.rewardPoints) != null) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    border: Border.all(
+                        color: AppColors.secondary.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.star_rounded,
+                          color: AppColors.accentInk, size: 18),
+                      const SizedBox(height: 2),
+                      Text(
+                        '+${episode?.effectiveRewardPoints ?? show.effectiveRewardPoints}',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColors.accentInk,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      icon: Icon(Icons.event_busy_outlined,
-                          size: 18, color: AppColors.textLight),
-                      label: Text(
-                        s.showDetailSoldOutCta,
-                        style: AppTypography.buttonLarge
-                            .copyWith(color: AppColors.textLight),
-                      ),
-                    )
-                  : dateUnconfirmed
-                      // Date not confirmed — disabled until the show is scheduled.
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+              ],
+
+              // Main button
+              Expanded(
+                child: SizedBox(
+                  height: 52,
+                  child: isSoldOut
                       ? OutlinedButton.icon(
                           onPressed: null,
                           style: OutlinedButton.styleFrom(
@@ -1275,82 +1279,149 @@ class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
                                   BorderRadius.circular(AppSpacing.radiusMd),
                             ),
                           ),
-                          icon: Icon(Icons.schedule,
+                          icon: Icon(Icons.event_busy_outlined,
                               size: 18, color: AppColors.textLight),
                           label: Text(
-                            s.homeDateTbc,
+                            s.showDetailSoldOutCta,
                             style: AppTypography.buttonLarge
                                 .copyWith(color: AppColors.textLight),
                           ),
                         )
-                      // FIX: Main CTA — primary bg, white, radius 14, shadow
-                      : Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    AppColors.primary.withValues(alpha: 0.30),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: FilledButton.icon(
-                            onPressed: widget.onReserve,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primaryAction,
-                              foregroundColor: AppColors.onPrimary,
-                              minimumSize: const Size(double.infinity, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.confirmation_number_outlined,
-                              size: 18,
-                              color: AppColors.onPrimary,
-                            ),
-                            label: Text(
-                              s.showDetailReserveNow,
-                              style: AppTypography.buttonLarge.copyWith(
-                                color: AppColors.onPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-            ),
-          ),
-
-          // FIX: Share button — backgroundGrey bg, textSecondary icon, radius 12
-          const SizedBox(width: 12),
-          GestureDetector(
-            onTap: _isSharing ? null : _shareShow,
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: AppColors.backgroundGrey,
-                borderRadius: BorderRadius.circular(12),
+                      : otherBlock != null
+                          ? _BlockedCta(
+                              label: blockTexts!.cta,
+                              onPressed: wayOut,
+                            )
+                          : dateUnconfirmed
+                              // Date not confirmed — disabled until the show is scheduled.
+                              ? OutlinedButton.icon(
+                                  onPressed: null,
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                        color: AppColors.border, width: 1),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                          AppSpacing.radiusMd),
+                                    ),
+                                  ),
+                                  icon: Icon(Icons.schedule,
+                                      size: 18, color: AppColors.textLight),
+                                  label: Text(
+                                    s.homeDateTbc,
+                                    style: AppTypography.buttonLarge
+                                        .copyWith(color: AppColors.textLight),
+                                  ),
+                                )
+                              // FIX: Main CTA — primary bg, white, radius 14, shadow
+                              : Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: AppColors.primary
+                                            .withValues(alpha: 0.30),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: FilledButton.icon(
+                                    onPressed: widget.onReserve,
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: AppColors.primaryAction,
+                                      foregroundColor: AppColors.onPrimary,
+                                      minimumSize:
+                                          const Size(double.infinity, 52),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.confirmation_number_outlined,
+                                      size: 18,
+                                      color: AppColors.onPrimary,
+                                    ),
+                                    label: Text(
+                                      s.showDetailReserveNow,
+                                      style: AppTypography.buttonLarge.copyWith(
+                                        color: AppColors.onPrimary,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                ),
               ),
-              child: _isSharing
-                  ? Center(
-                      child: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    )
-                  : Icon(Icons.share_outlined,
-                      size: 20, color: AppColors.textSecondary),
-            ),
+
+              // FIX: Share button — backgroundGrey bg, textSecondary icon, radius 12
+              const SizedBox(width: 12),
+              GestureDetector(
+                onTap: _isSharing ? null : _shareShow,
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.backgroundGrey,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: _isSharing
+                      ? Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        )
+                      : Icon(Icons.share_outlined,
+                          size: 20, color: AppColors.textSecondary),
+                ),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The bar's button when the reservation cannot go through: the way out when
+/// there is one (« Voir ma réservation », « Compléter mon profil »), greyed out
+/// like « Complet » when there is none.
+class _BlockedCta extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+
+  const _BlockedCta({required this.label, this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final active = onPressed != null;
+    final ink = active ? AppColors.accentInk : AppColors.textLight;
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(
+          color: active ? AppColors.primaryAction : AppColors.border,
+          width: active ? 1.5 : 1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        ),
+      ),
+      icon: Icon(
+        active ? Icons.arrow_forward : Icons.block_outlined,
+        size: 18,
+        color: ink,
+      ),
+      label: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.buttonLarge.copyWith(color: ink),
       ),
     );
   }
@@ -1487,14 +1558,18 @@ class _EpisodeShareButtonState extends ConsumerState<_EpisodeShareButton> {
       final origin = box != null && box.hasSize
           ? box.localToGlobal(Offset.zero) & box.size
           : null;
-      await Share.share(
-        s.episodeShareMessage(
+      await shareReferralLink(
+        ref,
+        link: link.referralLink,
+        message: (url) => s.episodeShareMessage(
           widget.show.localizedTitle(isAr),
           widget.episode.label,
           dateStr,
-          link.referralLink,
+          url,
         ),
-        sharePositionOrigin: origin,
+        showId: widget.show.id,
+        episodeId: widget.episode.id,
+        origin: origin,
       );
     } catch (e) {
       if (!mounted) return;
@@ -1553,7 +1628,15 @@ class _EpisodeCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
     final isAr = ref.watch(isRtlProvider);
-    final isSoldOut = episode.isSoldOut;
+    // Déjà réservé, même jour, refusé, moins de 18 ans : dit sur la carte, à
+    // la place de « Réserver », plutôt qu'après l'appui.
+    final block = isPast
+        ? null
+        : watchReserveBlock(ref, showId: show.id, episode: episode);
+    final chipLabel =
+        block == null ? null : reserveBlockChipLabel(block, s.reserveBlock);
+    // Une place déjà prise sur un épisode complet se lit « Réservé ».
+    final isSoldOut = episode.isSoldOut && chipLabel == null;
     // Les heures ont leur ligne (début – fin) : la date se lit alors seule,
     // sans être coupée.
     final episodeDateStr = (episode.hoursLabel != null
@@ -1684,7 +1767,7 @@ class _EpisodeCard extends ConsumerWidget {
           ),
 
           // Per-episode share — invite friends to join this upcoming episode
-          if (!isPast && !isSoldOut) ...[
+          if (!isPast && !episode.isSoldOut) ...[
             const SizedBox(width: AppSpacing.sm),
             _EpisodeShareButton(show: show, episode: episode),
           ],
@@ -1707,18 +1790,31 @@ class _EpisodeCard extends ConsumerWidget {
               ),
             )
           else if (isSoldOut)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.errorLight,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              ),
-              child: Text(
-                s.episodeSoldOut,
-                style: AppTypography.caption.copyWith(
-                    color: AppColors.error, fontWeight: FontWeight.w600),
-              ),
+            // Complet : le badge, et « M'alerter » pour être prévenu dès
+            // qu'une place se libère (un daté seulement : sans date, il n'y
+            // a pas encore de tournage à attendre).
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorLight,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  ),
+                  child: Text(
+                    s.episodeSoldOut,
+                    style: AppTypography.caption.copyWith(
+                        color: AppColors.error, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (episode.startsAt != null) ...[
+                  const SizedBox(height: 6),
+                  SeatAlertButton(episodeId: episode.id, showId: show.id),
+                ],
+              ],
             )
           else
             Flexible(
@@ -1737,7 +1833,13 @@ class _EpisodeCard extends ConsumerWidget {
                     textAlign: TextAlign.end,
                   ),
                   const SizedBox(height: 6),
-                  if (episode.startsAt == null)
+                  if (chipLabel != null)
+                    ReserveBlockChip(
+                      block: block!,
+                      label: chipLabel,
+                      onTap: reserveBlockWayOut(context, block),
+                    )
+                  else if (episode.startsAt == null)
                     // Date not confirmed — reservation disabled until scheduled.
                     Container(
                       padding: const EdgeInsets.symmetric(

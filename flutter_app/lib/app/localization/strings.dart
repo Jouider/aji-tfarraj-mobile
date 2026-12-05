@@ -7,10 +7,13 @@ import 'package:aji_tfarraj/app/copywriting/wheel_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/follow_us_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/waitlist_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/attendance_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/upcoming_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/loyalty_home_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/departure_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/support_chat_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/reservation_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/reserve_block_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/wafacash_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/staff_pay_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/expenses_copy.dart';
@@ -487,10 +490,6 @@ class AppStrings {
       ? CopyFr.profile.incompleteWarning
       : CopyAr.profile.incompleteWarning;
 
-  String get profileIncompleteMessage => locale == AppLocale.fr
-      ? CopyFr.profile.incompleteMessage
-      : CopyAr.profile.incompleteMessage;
-
   String get completeProfileButton => locale == AppLocale.fr
       ? CopyFr.profile.completeProfileButton
       : CopyAr.profile.completeProfileButton;
@@ -922,14 +921,6 @@ class AppStrings {
   String get reserveSeatsSoldOutCta => locale == AppLocale.fr
       ? CopyFr.reserveSeats.soldOutCta
       : CopyAr.reserveSeats.soldOutCta;
-
-  String get reserveSeatsErrSoldOut => locale == AppLocale.fr
-      ? CopyFr.reserveSeats.errSoldOut
-      : CopyAr.reserveSeats.errSoldOut;
-
-  String get reserveSeatsErrNotEnough => locale == AppLocale.fr
-      ? CopyFr.reserveSeats.errNotEnough
-      : CopyAr.reserveSeats.errNotEnough;
 
   String get agreementCheckboxLabel => locale == AppLocale.fr
       ? CopyFr.reserveSeats.agreementCheckboxLabel
@@ -1420,6 +1411,11 @@ class AppStrings {
       ? const ReservationCopyFr()
       : const ReservationCopyAr();
 
+  /// Why a reservation cannot go through, shown before the tap.
+  ReserveBlockCopy get reserveBlock => locale == AppLocale.fr
+      ? const ReserveBlockCopyFr()
+      : const ReserveBlockCopyAr();
+
   WafacashCopy get wafacash => locale == AppLocale.fr
       ? const WafacashCopyFr()
       : const WafacashCopyAr();
@@ -1432,6 +1428,16 @@ class AppStrings {
   ExpensesCopy get expenses => locale == AppLocale.fr
       ? const ExpensesCopyFr()
       : const ExpensesCopyAr();
+
+  /// « Ma fidélité » sur l'accueil.
+  LoyaltyHomeCopy get loyaltyHome => locale == AppLocale.fr
+      ? const LoyaltyHomeCopyFr()
+      : const LoyaltyHomeCopyAr();
+
+  /// « Prochaines émissions » et l'alerte de place libérée.
+  UpcomingCopy get upcoming => locale == AppLocale.fr
+      ? const UpcomingCopyFr()
+      : const UpcomingCopyAr();
 
   /// Les campagnes : fenêtre à l'ouverture et bannières de l'accueil.
   CampaignsCopy get campaigns => locale == AppLocale.fr

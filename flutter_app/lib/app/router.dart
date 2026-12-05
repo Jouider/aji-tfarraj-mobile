@@ -44,6 +44,7 @@ import 'package:aji_tfarraj/features/expenses/presentation/expense_form_screen.d
 import 'package:aji_tfarraj/features/rewards/presentation/rewards_screen.dart';
 import 'package:aji_tfarraj/features/rewards/presentation/my_rewards_screen.dart';
 import 'package:aji_tfarraj/features/wheel/presentation/wheel_screen.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_screen.dart';
 
 import 'package:aji_tfarraj/features/referral/presentation/referral_landing_screen.dart';
 import 'package:aji_tfarraj/features/referral/presentation/referral_stats_screen.dart';
@@ -58,6 +59,7 @@ const _protectedRoutes = [
   Routes.profile,
   Routes.notifications,
   Routes.loyalty,
+  Routes.upcoming,
   Routes.rewards,
   Routes.myRewards,
   Routes.staffCheckIn,
@@ -174,8 +176,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // If authenticated but profile is incomplete -> redirect to edit profile
       // (except when already on the edit profile screen to avoid redirect loops,
       // or when the user explicitly tapped "Skip for now" this session — the
-      // reservation flow then enforces completion via its own dialog + server
-      // 409 PROFILE_INCOMPLETE).
+      // reservation flow then enforces completion: « Réserver » shows what is
+      // missing before the tap, and the server answers 409 PROFILE_INCOMPLETE).
       final skippedProfile = ref.read(profileCompletionSkippedProvider);
       if (isAuthenticated &&
           currentPath != Routes.editProfile &&
@@ -364,6 +366,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.loyalty,
         name: 'loyalty',
         builder: (context, state) => const LoyaltyScreen(),
+      ),
+      GoRoute(
+        path: Routes.upcoming,
+        name: 'upcoming',
+        builder: (context, state) => const UpcomingScreen(),
       ),
       GoRoute(
         path: Routes.reservationSuccess,
