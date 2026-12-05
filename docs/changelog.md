@@ -4,6 +4,24 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## Prochaine version — en cours
+
+- **Prochaines émissions** sur l'accueil (les 4 prochains tournages, toutes
+  émissions confondues) et un agenda complet groupé par jour.
+- **« M'alerter »** sur un tournage complet : une notification quand une
+  place se libère. **Il faut le serveur à jour** (3 routes, voir
+  `upcoming-and-seat-alerts.md`) ; sans lui, l'app répond « L'alerte arrive
+  bientôt ».
+- **Ma fidélité** sur l'accueil : points, niveau et progression ; le niveau
+  aussi sur l'écran Fidélité.
+- **Acquisition** : la provenance de chaque installation (referrer Play,
+  liens marqués) part à Firebase et au serveur (`POST /api/me/attribution`,
+  à créer) ; les liens de parrainage partagés partent marqués. Voir
+  `acquisition.md`.
+- Les notifications Wafacash, dépenses et paie ouvrent enfin leur écran au
+  toucher (elles menaient à l'accueil).
+- Fiche Google Play FR / AR / EN dans le dépôt (`play-store-listing.md`).
+
 ## 1.1.31 (68) — à publier
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
