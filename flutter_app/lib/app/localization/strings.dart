@@ -10,6 +10,7 @@ import 'package:aji_tfarraj/app/copywriting/departure_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/support_chat_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/reservation_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/reserve_block_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/wafacash_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/staff_pay_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/expenses_copy.dart';
@@ -486,10 +487,6 @@ class AppStrings {
       ? CopyFr.profile.incompleteWarning
       : CopyAr.profile.incompleteWarning;
 
-  String get profileIncompleteMessage => locale == AppLocale.fr
-      ? CopyFr.profile.incompleteMessage
-      : CopyAr.profile.incompleteMessage;
-
   String get completeProfileButton => locale == AppLocale.fr
       ? CopyFr.profile.completeProfileButton
       : CopyAr.profile.completeProfileButton;
@@ -921,14 +918,6 @@ class AppStrings {
   String get reserveSeatsSoldOutCta => locale == AppLocale.fr
       ? CopyFr.reserveSeats.soldOutCta
       : CopyAr.reserveSeats.soldOutCta;
-
-  String get reserveSeatsErrSoldOut => locale == AppLocale.fr
-      ? CopyFr.reserveSeats.errSoldOut
-      : CopyAr.reserveSeats.errSoldOut;
-
-  String get reserveSeatsErrNotEnough => locale == AppLocale.fr
-      ? CopyFr.reserveSeats.errNotEnough
-      : CopyAr.reserveSeats.errNotEnough;
 
   String get agreementCheckboxLabel => locale == AppLocale.fr
       ? CopyFr.reserveSeats.agreementCheckboxLabel
@@ -1418,6 +1407,11 @@ class AppStrings {
   ReservationCopy get reservation => locale == AppLocale.fr
       ? const ReservationCopyFr()
       : const ReservationCopyAr();
+
+  /// Why a reservation cannot go through, shown before the tap.
+  ReserveBlockCopy get reserveBlock => locale == AppLocale.fr
+      ? const ReserveBlockCopyFr()
+      : const ReserveBlockCopyAr();
 
   WafacashCopy get wafacash => locale == AppLocale.fr
       ? const WafacashCopyFr()

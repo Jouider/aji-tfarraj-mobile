@@ -18,6 +18,13 @@ class BookingBottomBar extends StatelessWidget {
   final VoidCallback onConfirm;
   final AppStrings s;
 
+  /// La réservation ne peut pas passer, et l'écran l'a déjà expliqué : le
+  /// bouton dit pourquoi au lieu de « Confirmer ». Avec [onUnblock], il mène
+  /// à la sortie (compléter le profil, voir la réservation) ; sans, il reste
+  /// grisé, comme « Complet ».
+  final String? blockedLabel;
+  final VoidCallback? onUnblock;
+
   const BookingBottomBar({
     super.key,
     required this.isLoading,
@@ -25,6 +32,8 @@ class BookingBottomBar extends StatelessWidget {
     required this.canConfirm,
     required this.onConfirm,
     required this.s,
+    this.blockedLabel,
+    this.onUnblock,
   });
 
   @override
@@ -81,14 +90,16 @@ class BookingBottomBar extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             height: 52,
-            child: isSoldOut
-                ? _SoldOutButton(s: s)
-                : _ConfirmButton(
-                    isLoading: isLoading,
-                    isActive: canConfirm && !isLoading,
-                    onConfirm: onConfirm,
-                    s: s,
-                  ),
+            child: blockedLabel != null
+                ? _BlockedButton(label: blockedLabel!, onPressed: onUnblock)
+                : isSoldOut
+                    ? _BlockedButton(label: s.reserveSeatsSoldOutCta)
+                    : _ConfirmButton(
+                        isLoading: isLoading,
+                        isActive: canConfirm && !isLoading,
+                        onConfirm: onConfirm,
+                        s: s,
+                      ),
           ),
         ],
       ),
@@ -176,29 +187,39 @@ class _ConfirmButton extends StatelessWidget {
   }
 }
 
-// ── Sold Out Button ───────────────────────────────────────────────────────────
+// ── Blocked Button ────────────────────────────────────────────────────────────
 
-class _SoldOutButton extends StatelessWidget {
-  final AppStrings s;
+/// « Complet », « Réservé aux 18 ans et plus »… grisé ; ou la sortie du
+/// blocage quand il y en a une (« Compléter mon profil »), en contour pour ne
+/// pas se faire passer pour la confirmation.
+class _BlockedButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
 
-  const _SoldOutButton({required this.s});
+  const _BlockedButton({required this.label, this.onPressed});
 
   @override
   Widget build(BuildContext context) {
+    final active = onPressed != null;
     return OutlinedButton(
-      onPressed: null,
+      onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textMuted,
+        foregroundColor: active ? AppColors.accentInk : AppColors.textMuted,
         disabledForegroundColor: AppColors.textMuted,
-        side: BorderSide(color: AppColors.border),
+        side: BorderSide(
+          color: active ? AppColors.primaryAction : AppColors.border,
+          width: active ? 1.5 : 1,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
       ),
       child: Text(
-        s.reserveSeatsSoldOutCta,
-        style: const TextStyle(
-          color: AppColors.info,
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: active ? AppColors.accentInk : AppColors.info,
           fontWeight: FontWeight.w600,
           fontSize: 15,
         ),

@@ -4,6 +4,20 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## Prochaine version
+
+- **Une réservation qui ne passera pas se voit avant d'appuyer** : déjà
+  réservé, refusé, complet, moins de 18 ans, déjà confirmé(e) le même jour
+  sur une autre émission, profil incomplet (avec les champs qui manquent).
+  La barre « Réserver » de l'émission, les cartes des épisodes et l'écran de
+  réservation le disent à la place du bouton, et le bouton mène à la sortie
+  (« Voir ma réservation », « Compléter mon profil ») quand il y en a une.
+  La fenêtre « Profil incomplet » après l'appui disparaît.
+- **Événement `reserve_error`** (raison, `precheck` ou `server`) pour
+  mesurer ces blocages : voir `docs/reserve-errors.md`.
+- « Complet » renvoyé par le serveur s'affichait en anglais (« Not enough
+  seats available ») : il est maintenant reconnu et traduit.
+
 ## 1.1.31 (68) — à publier
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
