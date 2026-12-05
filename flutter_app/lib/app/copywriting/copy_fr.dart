@@ -294,6 +294,11 @@ class RulesCopyFr {
           description:
               'Veuillez respecter les instructions du personnel et des agents de sécurité.',
         ),
+        RuleItem(
+          title: 'Objets personnels',
+          description:
+              'Vos affaires restent sous votre responsabilité. L\'organisateur décline toute responsabilité en cas de perte ou de vol.',
+        ),
       ];
 
   String get acceptance => 'J\'ai lu et j\'accepte le règlement du spectacle.';
