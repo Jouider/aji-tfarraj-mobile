@@ -66,6 +66,15 @@ class AnalyticsService {
     );
   }
 
+  /// A broadcast push notification was opened (tap on it, or « Ouvrir » on the
+  /// in-app banner). campaign_id is the send's id in the panel history.
+  Future<void> logNotificationOpen({required int campaignId}) async {
+    await _analytics?.logEvent(
+      name: 'notification_open',
+      parameters: {'campaign_id': campaignId},
+    );
+  }
+
   /// App detects a ticket with checked_in status for the first time.
   Future<void> logCheckinSuccess({
     required String ticketCode,

@@ -4,6 +4,17 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## Prochaine version (après la 1.1.31)
+
+- **Taux d'ouverture des notifications** : quand on ouvre une notification
+  envoyée depuis le panneau (toucher la notification, ou « Ouvrir » sur le
+  bandeau app ouverte), l'app le dit au serveur (`POST /api/push/opened`,
+  avec le jeton FCM du téléphone, sans connexion requise) et à Google
+  Analytics (`notification_open`). Le panneau affiche alors, pour chaque
+  envoi, combien de personnes l'ont ouvert. Les téléphones pas encore à jour
+  ne comptent pas : les premiers taux seront sous-estimés. Voir
+  `push-notifications.md`.
+
 ## 1.1.31 (68) — à publier
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
