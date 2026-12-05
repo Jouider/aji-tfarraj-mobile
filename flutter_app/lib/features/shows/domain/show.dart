@@ -1,4 +1,5 @@
 import 'package:aji_tfarraj/features/shows/domain/episode.dart';
+import 'package:aji_tfarraj/features/videos/domain/video_item.dart';
 
 /// Show model matching backend API response
 class Show {
@@ -14,6 +15,10 @@ class Show {
   final String? dateAr;
   final String? imageUrl;
   final String? videoUrl;
+
+  /// Videos and reels beside the trailer, in the admin's order. Empty for
+  /// most shows — the page then has no videos section at all.
+  final List<VideoItem> videos;
   final bool isActive;
 
   /// « À la une » — chosen from the dashboard for the home hero card. At
@@ -53,6 +58,7 @@ class Show {
     this.dateAr,
     this.imageUrl,
     this.videoUrl,
+    this.videos = const [],
     required this.isActive,
     this.isFeatured = false,
     this.createdAt,
@@ -118,6 +124,7 @@ class Show {
       dateAr: json['date_ar'] as String?,
       imageUrl: json['image_url'] as String?,
       videoUrl: json['video_url'] as String?,
+      videos: videoItemsFromJson(json['videos']),
       isActive: json['is_active'] as bool? ?? true,
       isFeatured: json['is_featured'] as bool? ?? false,
       createdAt: json['created_at'] != null
@@ -167,6 +174,7 @@ class Show {
       'date_ar': dateAr,
       'image_url': imageUrl,
       'video_url': videoUrl,
+      'videos': videos.map((v) => v.toJson()).toList(),
       'is_active': isActive,
       'is_featured': isFeatured,
       'created_at': createdAt?.toIso8601String(),

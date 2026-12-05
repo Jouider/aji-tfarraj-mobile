@@ -105,4 +105,39 @@ abstract class CastingCopy {
   // The studio star
   String get studioVerifiedTitle;
   String studioVerifiedOn(String date);
+
+  // The redesigned section: header, cards, countdown
+  String get heroTitle;
+  String get heroSubtitle;
+  String bookProgress(int done, int total);
+  String get bookCta;
+  String get bookReadyHint;
+  String get bookMissingHint;
+  String get lastDay;
+  String daysLeft(int days);
+  String get openUntilFurtherNotice;
+  String get typeCasting;
+  String get typePublication;
+  String get seeCall;
+  String ageRange(int? min, int? max);
+
+  // Videos and reels
+  String get videosTitle;
+  String videoCount(int count);
+  String get videoTile;
+  String get videoOpenLink;
+  String get videoError;
+
+  // The external form
+  String get formChip;
+  String get formDefaultLabel;
+  String get formCardTitle;
+  String get formCardBody;
+  String get formOnlyHint;
+  String get linkOpenError;
+
+  // Applying from the sticky bar
+  String get completeBook;
+  String get applySheetTitle;
+  String get applySheetBody;
 }

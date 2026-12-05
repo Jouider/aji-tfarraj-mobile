@@ -843,6 +843,30 @@ class AppStrings {
       ? CopyFr.showDetail.seeMore
       : CopyAr.showDetail.seeMore;
 
+  String get showDetailVideos => locale == AppLocale.fr
+      ? CopyFr.showDetail.videosTitle
+      : CopyAr.showDetail.videosTitle;
+
+  String showDetailVideoCount(int n) => locale == AppLocale.fr
+      ? CopyFr.showDetail.videoCount(n)
+      : CopyAr.showDetail.videoCount(n);
+
+  String get showDetailVideoWatch => locale == AppLocale.fr
+      ? CopyFr.showDetail.videoWatch
+      : CopyAr.showDetail.videoWatch;
+
+  String get showDetailVideoOpen => locale == AppLocale.fr
+      ? CopyFr.showDetail.videoOpen
+      : CopyAr.showDetail.videoOpen;
+
+  String get showDetailVideoError => locale == AppLocale.fr
+      ? CopyFr.showDetail.videoError
+      : CopyAr.showDetail.videoError;
+
+  String get showDetailLinkOpenError => locale == AppLocale.fr
+      ? CopyFr.showDetail.linkOpenError
+      : CopyAr.showDetail.linkOpenError;
+
   String get showDetailDateLabel => locale == AppLocale.fr
       ? CopyFr.showDetail.dateLabel
       : CopyAr.showDetail.dateLabel;

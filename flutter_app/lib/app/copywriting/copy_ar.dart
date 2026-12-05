@@ -548,6 +548,14 @@ class ShowDetailCopyAr {
   String get rulesTitle => 'قواعد المشاركة';
   String get reserveNow => 'احجز الآن';
   String get soldOutCta => 'مكتمل';
+
+  // فيديوهات وريلز يضيفها الفريق، بجانب الإعلان.
+  String get videosTitle => 'فيديوهات';
+  String videoCount(int n) => n == 1 ? 'فيديو واحد' : '$n فيديوهات';
+  String get videoWatch => 'شاهد';
+  String get videoOpen => 'افتح';
+  String get videoError => 'تعذّر تشغيل الفيديو.';
+  String get linkOpenError => 'تعذّر فتح الرابط.';
 }
 
 /// Reserve Seats screen copy in Arabic
@@ -784,6 +792,48 @@ class CastingCopyAr implements CastingCopy {
   // ── متحقق منه فالاستوديو ──
   String get studioVerifiedTitle => 'الصور متحقق منها فالاستوديو';
   String studioVerifiedOn(String date) => 'صوّرك الفريق ديالنا نهار $date';
+
+  // ── القسم الجديد ──
+  String get heroTitle => 'الدور الجاي ديالك كيبدا من هنا';
+  String get heroSubtitle => 'كاستينغ، فيغيراسيون وإشهارات: قدّم بضغطة وحدة.';
+  String bookProgress(int done, int total) => '$done/$total صور';
+  String get bookCta => 'الصور ديالي';
+  String get bookReadyHint => 'الصور ديالك واجدين: قدّم!';
+  String get bookMissingHint => 'كمّل الصور ديالك باش تقدر تقدم';
+  String get lastDay => 'آخر نهار';
+  String daysLeft(int days) => days == 1 ? 'باقي نهار واحد' : 'باقي $days أيام';
+  String get openUntilFurtherNotice => 'مفتوح';
+  String get typeCasting => 'كاستينغ';
+  String get typePublication => 'إشهار';
+  String get seeCall => 'شوف';
+  String ageRange(int? min, int? max) => switch ((min, max)) {
+        (int a, int b) => '$a–$b سنة',
+        (int a, null) => '$a سنة وفوق',
+        (null, int b) => 'حتى $b سنة',
+        _ => '',
+      };
+
+  // ── فيديوهات ──
+  String get videosTitle => 'فيديوهات';
+  String videoCount(int count) => count == 1 ? 'فيديو واحد' : '$count فيديوهات';
+  String get videoTile => 'تفرج';
+  String get videoOpenLink => 'حل';
+  String get videoError => 'ما تقدرش نشغلو الفيديو.';
+
+  // ── الاستمارة ──
+  String get formChip => 'استمارة';
+  String get formDefaultLabel => 'عمّر الاستمارة';
+  String get formCardTitle => 'استمارة خاصك تعمرها';
+  String get formCardBody =>
+      'الإنتاج كيطلب حتى تعمر الاستمارة ديالو. غادي تتحل فالمتصفح.';
+  String get formOnlyHint =>
+      'هنا التقديم كيكون بالاستمارة ديال الإنتاج. ما محتاجش الصور ديالك.';
+  String get linkOpenError => 'ما تقدرش نحلو الرابط.';
+
+  // ── التقديم ──
+  String get completeBook => 'كمّل الصور ديالي';
+  String get applySheetTitle => 'صيفط الطلب ديالي';
+  String get applySheetBody => 'الصور والقياسات ديالك كيتزادو أوتوماتيكياً.';
 }
 
 /// Staff check-in strings in Arabic
