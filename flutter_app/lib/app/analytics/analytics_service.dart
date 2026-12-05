@@ -79,6 +79,7 @@ class AnalyticsService {
       },
     );
   }
+
   /// Un écran de rétention ouvert (agenda, fidélité…). `screen_view`
   /// standard : il remonte dans le rapport « Pages et écrans ».
   Future<void> logScreen(String name) async {
@@ -100,6 +101,85 @@ class AnalyticsService {
           'episode_id': episodeId,
           if (showId != null) 'show_id': showId,
         },
+      );
+    } catch (_) {}
+  }
+
+  /// Une valeur de propriété utilisateur : 36 caractères au plus (Firebase).
+  static String _prop(String v) => v.length > 36 ? v.substring(0, 36) : v;
+
+  /// D'où vient la personne (premier contact), en propriétés utilisateur :
+  /// toutes ses actions suivantes se filtrent par canal dans Firebase.
+  /// À déclarer comme dimensions personnalisées dans GA4.
+  Future<void> setAcquisitionProperties({
+    required String source,
+    required String medium,
+    String? campaign,
+  }) async {
+    try {
+      await _analytics?.setUserProperty(
+          name: 'acq_source', value: _prop(source));
+      await _analytics?.setUserProperty(
+          name: 'acq_medium', value: _prop(medium));
+      await _analytics?.setUserProperty(
+          name: 'acq_campaign',
+          value: campaign == null ? null : _prop(campaign));
+    } catch (_) {}
+  }
+
+  /// Un contact attribué : l'installation, ou un lien marqué ouvert dans
+  /// l'app.
+  Future<void> logAcquisition({
+    required String source,
+    required String medium,
+    String? campaign,
+    String? content,
+    required String via,
+    required bool firstTouch,
+  }) async {
+    try {
+      await _analytics?.logEvent(
+        name: 'acquisition',
+        parameters: {
+          'source': source,
+          'medium': medium,
+          if (campaign != null) 'campaign': campaign,
+          if (content != null) 'content': content,
+          'via': via,
+          'first_touch': firstTouch ? 1 : 0,
+        },
+      );
+    } catch (_) {}
+  }
+
+  /// Inscription réussie (`sign_up` standard). `method` : email, google,
+  /// apple.
+  Future<void> logSignUp(String method) async {
+    try {
+      await _analytics?.logSignUp(signUpMethod: method);
+    } catch (_) {}
+  }
+
+  /// Connexion réussie (`login` standard).
+  Future<void> logLogin(String method) async {
+    try {
+      await _analytics?.logLogin(loginMethod: method);
+    } catch (_) {}
+  }
+
+  /// Un lien partagé (`share` standard) : `content_type` dit quoi
+  /// (`episode`, `cp_link`…), `item_id` lequel, `method` le canal choisi
+  /// quand le téléphone le dit (Android).
+  Future<void> logShare({
+    required String contentType,
+    required String itemId,
+    String method = 'share_sheet',
+  }) async {
+    try {
+      await _analytics?.logShare(
+        contentType: contentType,
+        itemId: itemId,
+        method: method,
       );
     } catch (_) {}
   }

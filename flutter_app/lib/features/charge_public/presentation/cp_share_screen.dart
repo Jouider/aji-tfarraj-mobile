@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:aji_tfarraj/features/attribution/presentation/share_referral.dart';
 import 'package:aji_tfarraj/app/design_system/shadows.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/copywriting/copy_fr.dart' show ChargePublicCopy;
@@ -171,9 +171,13 @@ class _EpisodeShareCardState extends ConsumerState<_EpisodeShareCard> {
             showId: show.id,
             episodeId: ep.id,
           );
-      await Share.share(
-        s.referralShareMessage(show.localizedTitle(isAr), link.referralLink),
-        sharePositionOrigin: origin,
+      await shareReferralLink(
+        ref,
+        link: link.referralLink,
+        message: (url) => s.referralShareMessage(show.localizedTitle(isAr), url),
+        showId: show.id,
+        episodeId: ep.id,
+        origin: origin,
       );
     } catch (e) {
       if (!mounted) return;
