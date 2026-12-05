@@ -17,6 +17,9 @@ import 'package:aji_tfarraj/app/push/push_service.dart';
 import 'package:aji_tfarraj/app/push/push_token_provider.dart';
 import 'package:aji_tfarraj/app/deep_link/deep_link_service.dart';
 import 'package:aji_tfarraj/app/auth/token_storage.dart' show authStateProvider;
+import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart'
+    show AuthState, AuthStatus, loginAuthStateProvider;
 import 'package:aji_tfarraj/features/referral/data/referral_attribution_service.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/app/design_system/theme.dart';
@@ -156,6 +159,25 @@ class _AjiTfarrajAppState extends ConsumerState<AjiTfarrajApp> {
         attribution.resolvePendingTokenIfAuthenticated();
       }
     });
+
+    // Google Analytics: tie events to the signed-in user and their role
+    // (client / charge_public / staff), so the audience can be counted per
+    // segment. Cleared on logout. Sent only when who is signed in changes.
+    final analytics = ref.read(analyticsServiceProvider);
+    String? analyticsUser;
+    ref.listenManual<AuthState>(loginAuthStateProvider, (previous, next) {
+      if (next.status != AuthStatus.authenticated &&
+          next.status != AuthStatus.unauthenticated) {
+        return;
+      }
+      final user = next.isAuthenticated ? next.user : null;
+      final key = user == null
+          ? ''
+          : '${user.id}:${AnalyticsService.analyticsRole(user)}';
+      if (key == analyticsUser) return;
+      analyticsUser = key;
+      analytics.setUser(user);
+    }, fireImmediately: true);
   }
 
   @override

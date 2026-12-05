@@ -4,6 +4,16 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## Prochaine version
+
+- **Statistiques fiables par émission** (Google Analytics) : l'identifiant
+  et le rôle (client, chargé public, staff) sont envoyés ; « billet
+  généré » et « entrée scannée » ne partent qu'une fois par billet (avant :
+  à chaque ouverture de l'écran billet) ; le code du billet n'est plus
+  envoyé à Google. **À faire dans la console GA avant la sortie** :
+  déclarer `show_id` (Événement) et `user_role` (Utilisateur) en
+  dimensions personnalisées. Voir `docs/analytics.md`.
+
 ## 1.1.31 (68) — à publier
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être

@@ -10,7 +10,8 @@ import 'package:aji_tfarraj/features/loyalty/domain/points_summary.dart';
 // the client must correctly:
 //   1. Reflect the checked-in state when `checked_in_at` is set.
 //   2. Show the "UTILISÉ" overlay and dim the QR code.
-//   3. Fire `checkin_success` analytics only once per session.
+//   3. Fire `checkin_success` analytics only once per ticket
+//      (TicketAnalyticsTracker, test/analytics_test.dart).
 //   4. Not award duplicate points (immutable ledger — enforced backend side,
 //      verified here via PointsSummary idempotency on client parse).
 // ---------------------------------------------------------------------------

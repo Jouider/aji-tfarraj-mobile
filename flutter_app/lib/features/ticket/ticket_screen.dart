@@ -10,7 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
-import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/app/analytics/ticket_analytics_tracker.dart';
 import 'package:aji_tfarraj/app/app_bar_actions.dart';
 import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
 import 'package:aji_tfarraj/app/design_system/primitives/app_logo.dart';
@@ -103,8 +103,9 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
   bool _foreground = true;
   bool? _onScreen;
   late DateTime _lastRefresh;
-  bool _ticketEventFired = false;
-  bool _checkinEventFired = false;
+
+  /// The list last handed to analytics, so a rebuild does not walk it again.
+  List<Ticket>? _trackedTickets;
 
   DateTime _now() => ref.read(ticketClockProvider)();
 
@@ -228,33 +229,13 @@ class _TicketScreenState extends ConsumerState<TicketScreen>
           onRetry: _refresh,
         ),
         data: (ticketsState) {
-          if (!ticketsState.isEmpty) {
-            final analytics = ref.read(analyticsServiceProvider);
-
-            if (!_ticketEventFired) {
-              _ticketEventFired = true;
-              final first = ticketsState.tickets.first;
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                analytics.logTicketGenerated(
-                  ticketCode: first.ticketCode,
-                  showId: first.show?.id ?? 0,
-                );
-              });
-            }
-
-            if (!_checkinEventFired) {
-              final checkedIn =
-                  ticketsState.tickets.where((t) => t.isCheckedIn).firstOrNull;
-              if (checkedIn != null) {
-                _checkinEventFired = true;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  analytics.logCheckinSuccess(
-                    ticketCode: checkedIn.ticketCode,
-                    showId: checkedIn.show?.id ?? 0,
-                  );
-                });
-              }
-            }
+          if (!ticketsState.isEmpty &&
+              !identical(ticketsState.tickets, _trackedTickets)) {
+            final tickets = _trackedTickets = ticketsState.tickets;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              ref.read(ticketAnalyticsTrackerProvider).track(tickets, _now());
+            });
           }
 
           if (ticketsState.isEmpty) {
