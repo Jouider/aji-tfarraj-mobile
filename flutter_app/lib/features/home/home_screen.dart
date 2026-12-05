@@ -19,6 +19,8 @@ import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/home/hero_show.dart';
 import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_home_section.dart';
+import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
+import 'package:aji_tfarraj/features/loyalty/presentation/widgets/home_loyalty_card.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/localization/strings.dart';
 import 'package:aji_tfarraj/features/notifications/presentation/providers/notifications_provider.dart';
@@ -316,6 +318,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(wheelProvider);
+        ref.invalidate(myPointsProvider);
         return ref.read(showsListProvider.notifier).refresh();
       },
       color: AppColors.accentInk,
@@ -353,6 +356,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(child: UpcomingHomeList(rows: upcomingRows)),
           ],
+
+          // Les points et le niveau, à chaque ouverture : on revient voir
+          // ce qu'il manque pour le niveau suivant.
+          const SliverToBoxAdapter(child: HomeLoyaltyCard()),
 
           // Upcoming section
           if (prochains.isNotEmpty) ...[

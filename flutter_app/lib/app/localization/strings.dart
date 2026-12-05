@@ -7,6 +7,7 @@ import 'package:aji_tfarraj/app/copywriting/wheel_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/follow_us_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/waitlist_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/upcoming_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/loyalty_home_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/departure_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/support_chat_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
@@ -1432,6 +1433,11 @@ class AppStrings {
   ExpensesCopy get expenses => locale == AppLocale.fr
       ? const ExpensesCopyFr()
       : const ExpensesCopyAr();
+
+  /// « Ma fidélité » sur l'accueil.
+  LoyaltyHomeCopy get loyaltyHome => locale == AppLocale.fr
+      ? const LoyaltyHomeCopyFr()
+      : const LoyaltyHomeCopyAr();
 
   /// « Prochaines émissions » et l'alerte de place libérée.
   UpcomingCopy get upcoming => locale == AppLocale.fr
