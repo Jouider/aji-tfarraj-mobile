@@ -9,6 +9,7 @@ import 'package:dio/dio.dart' as dio_pkg;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import 'package:aji_tfarraj/features/attribution/presentation/share_referral.dart';
 import 'package:aji_tfarraj/app/routes.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/app/design_system/shadows.dart';
@@ -20,6 +21,8 @@ import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/seat_alert_button.dart';
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
@@ -1143,11 +1146,13 @@ class _StickyReserveCTAState extends ConsumerState<_StickyReserveCTA> {
       final origin = box != null && box.hasSize
           ? box.localToGlobal(Offset.zero) & box.size
           : null;
-      await Share.share(
-        s.referralShareMessage(
-            widget.show.localizedTitle(ref.read(isRtlProvider)),
-            link.referralLink),
-        sharePositionOrigin: origin,
+      await shareReferralLink(
+        ref,
+        link: link.referralLink,
+        message: (url) => s.referralShareMessage(
+            widget.show.localizedTitle(ref.read(isRtlProvider)), url),
+        showId: widget.show.id,
+        origin: origin,
       );
     } catch (e) {
       // Show the REAL error class: 401 → session expired, 429 → rate limit,
@@ -1553,14 +1558,18 @@ class _EpisodeShareButtonState extends ConsumerState<_EpisodeShareButton> {
       final origin = box != null && box.hasSize
           ? box.localToGlobal(Offset.zero) & box.size
           : null;
-      await Share.share(
-        s.episodeShareMessage(
+      await shareReferralLink(
+        ref,
+        link: link.referralLink,
+        message: (url) => s.episodeShareMessage(
           widget.show.localizedTitle(isAr),
           widget.episode.label,
           dateStr,
-          link.referralLink,
+          url,
         ),
-        sharePositionOrigin: origin,
+        showId: widget.show.id,
+        episodeId: widget.episode.id,
+        origin: origin,
       );
     } catch (e) {
       if (!mounted) return;
@@ -1781,18 +1790,31 @@ class _EpisodeCard extends ConsumerWidget {
               ),
             )
           else if (isSoldOut)
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.errorLight,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
-              ),
-              child: Text(
-                s.episodeSoldOut,
-                style: AppTypography.caption.copyWith(
-                    color: AppColors.error, fontWeight: FontWeight.w600),
-              ),
+            // Complet : le badge, et « M'alerter » pour être prévenu dès
+            // qu'une place se libère (un daté seulement : sans date, il n'y
+            // a pas encore de tournage à attendre).
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorLight,
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+                  ),
+                  child: Text(
+                    s.episodeSoldOut,
+                    style: AppTypography.caption.copyWith(
+                        color: AppColors.error, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (episode.startsAt != null) ...[
+                  const SizedBox(height: 6),
+                  SeatAlertButton(episodeId: episode.id, showId: show.id),
+                ],
+              ],
             )
           else
             Flexible(

@@ -38,6 +38,9 @@ class Routes {
   /// La roue de la chance.
   static const wheel = '/wheel';
 
+  /// « Prochaines émissions » : tous les tournages à venir, par jour.
+  static const upcoming = '/upcoming';
+
   // Show routes (inside shell, independent of tabs)
   static const show = '/show';
   static String showDetail(String showId) => '/show/$showId';

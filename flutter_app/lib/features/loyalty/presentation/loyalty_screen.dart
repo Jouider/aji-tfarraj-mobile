@@ -10,6 +10,7 @@ import 'package:aji_tfarraj/app/localization/app_locale.dart';
 import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
 import 'package:aji_tfarraj/features/loyalty/domain/points_summary.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/points_total_card.dart';
+import 'package:aji_tfarraj/features/badges/presentation/level_badge_card.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/points_history_list.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/watch_for_points_card.dart';
 import 'package:aji_tfarraj/features/ads/data/ads_service.dart';
@@ -63,6 +64,8 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
 
   Widget _buildContent(
       BuildContext context, PointsSummary summary, dynamic strings) {
+    final attendance =
+        ref.watch(loginAuthStateProvider).user?.badges?.attendance;
     final locale = ref.watch(localeProvider);
 
     return RefreshIndicator(
@@ -80,6 +83,13 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
             subtitle: strings.pointsSubtitle,
           ),
           const SizedBox(height: AppSpacing.lg),
+
+          // Le niveau de présence, juste sous les points : c'est ici qu'on
+          // vient voir où on en est.
+          if (attendance != null) ...[
+            LevelBadgeCard(badge: attendance, isCp: false),
+            const SizedBox(height: AppSpacing.lg),
+          ],
 
           // La roue de la chance, quand elle est ouverte.
           const WheelEntryCard(

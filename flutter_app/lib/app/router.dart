@@ -44,6 +44,7 @@ import 'package:aji_tfarraj/features/expenses/presentation/expense_form_screen.d
 import 'package:aji_tfarraj/features/rewards/presentation/rewards_screen.dart';
 import 'package:aji_tfarraj/features/rewards/presentation/my_rewards_screen.dart';
 import 'package:aji_tfarraj/features/wheel/presentation/wheel_screen.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_screen.dart';
 
 import 'package:aji_tfarraj/features/referral/presentation/referral_landing_screen.dart';
 import 'package:aji_tfarraj/features/referral/presentation/referral_stats_screen.dart';
@@ -58,6 +59,7 @@ const _protectedRoutes = [
   Routes.profile,
   Routes.notifications,
   Routes.loyalty,
+  Routes.upcoming,
   Routes.rewards,
   Routes.myRewards,
   Routes.staffCheckIn,
@@ -364,6 +366,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.loyalty,
         name: 'loyalty',
         builder: (context, state) => const LoyaltyScreen(),
+      ),
+      GoRoute(
+        path: Routes.upcoming,
+        name: 'upcoming',
+        builder: (context, state) => const UpcomingScreen(),
       ),
       GoRoute(
         path: Routes.reservationSuccess,

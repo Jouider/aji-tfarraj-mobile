@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
 import 'package:aji_tfarraj/app/auth/token_storage.dart';
 import 'package:aji_tfarraj/app/config/app_config.dart';
 import 'package:aji_tfarraj/app/push/push_token_provider.dart';
@@ -489,6 +490,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.authenticated,
         user: authResponse.user,
       );
+      _ref.read(analyticsServiceProvider).logLogin('email');
 
       // Register device for push notifications after successful login
       _registerDeviceToken();
@@ -561,6 +563,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         status: AuthStatus.authenticated,
         user: authResponse.user,
       );
+      _ref.read(analyticsServiceProvider).logSignUp('email');
 
       // Register device for push notifications after successful registration
       _registerDeviceToken();
@@ -639,6 +642,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _ref.read(authStateProvider.notifier).setToken(authResponse.token);
       state =
           AuthState(status: AuthStatus.authenticated, user: authResponse.user);
+      _logSocialSignIn('google', authResponse.user);
       _registerDeviceToken();
       await refreshUser();
     } on DioException catch (e) {
@@ -673,6 +677,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await _ref.read(authStateProvider.notifier).setToken(authResponse.token);
       state =
           AuthState(status: AuthStatus.authenticated, user: authResponse.user);
+      _logSocialSignIn('apple', authResponse.user);
       _registerDeviceToken();
       await refreshUser();
     } on DioException catch (e) {
@@ -688,6 +693,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
           AuthState(status: AuthStatus.unauthenticated, errorMessage: message);
       rethrow;
     }
+  }
+
+  /// Google et Apple ne disent pas si le compte vient d'être créé : un
+  /// compte de moins de 10 minutes compte pour une inscription.
+  void _logSocialSignIn(String method, User user) {
+    final analytics = _ref.read(analyticsServiceProvider);
+    isFreshAccount(user.createdAt, DateTime.now())
+        ? analytics.logSignUp(method)
+        : analytics.logLogin(method);
   }
 
   /// Update cached user (called after profile edit)
@@ -726,3 +740,8 @@ final loginAuthStateProvider =
   final tokenStorage = ref.watch(tokenStorageProvider);
   return AuthNotifier(repository, tokenStorage, ref);
 });
+
+/// Un compte créé il y a moins de 10 minutes : la connexion Google ou Apple
+/// vient de l'inscrire.
+bool isFreshAccount(DateTime createdAt, DateTime now) =>
+    now.difference(createdAt).abs() < const Duration(minutes: 10);

@@ -18,6 +18,9 @@ import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/home/hero_show.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_home_section.dart';
+import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
+import 'package:aji_tfarraj/features/loyalty/presentation/widgets/home_loyalty_card.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/localization/strings.dart';
 import 'package:aji_tfarraj/features/notifications/presentation/providers/notifications_provider.dart';
@@ -302,6 +305,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..sort((a, b) =>
           (effectiveDate(a) ?? now).compareTo(effectiveDate(b) ?? now));
 
+    // « Prochaines émissions » : les tournages, pas les émissions, du plus
+    // proche au plus lointain — on revient voir ce qui se tourne cette
+    // semaine, même entre deux réservations.
+    final upcomingRows = homeUpcomingRows(allShows, now);
+
     // Sorted by reserved seats descending (excluding the hero to avoid showing
     // the same show twice when it was chosen as a fallback hero)
     final populaires = allShows.where((show) => show.id != heroShow.id).toList()
@@ -310,6 +318,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(wheelProvider);
+        ref.invalidate(myPointsProvider);
         return ref.read(showsListProvider.notifier).refresh();
       },
       color: AppColors.accentInk,
@@ -336,6 +345,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           // La roue de la chance n'est plus une carte ici : elle dépasse du
           // bord de l'écran (WheelPeek, posée par-dessus la page), pour que
           // l'affiche, la campagne et les émissions ne s'empilent pas.
+
+          if (upcomingRows.isNotEmpty) ...[
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: s.upcoming.title,
+                seeAllText: s.seeAll,
+                onSeeAll: () => context.push(Routes.upcoming),
+              ),
+            ),
+            SliverToBoxAdapter(child: UpcomingHomeList(rows: upcomingRows)),
+          ],
+
+          // Les points et le niveau, à chaque ouverture : on revient voir
+          // ce qu'il manque pour le niveau suivant.
+          const SliverToBoxAdapter(child: HomeLoyaltyCard()),
 
           // Upcoming section
           if (prochains.isNotEmpty) ...[
