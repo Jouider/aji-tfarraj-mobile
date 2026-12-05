@@ -22,8 +22,6 @@ import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
 import 'package:aji_tfarraj/features/upcoming/presentation/seat_alert_button.dart';
-import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/shows/domain/episode.dart';

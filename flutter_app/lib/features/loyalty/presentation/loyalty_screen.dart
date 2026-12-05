@@ -98,17 +98,17 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
-          // Ce que chaque présence rapporte en plus — et la priorité réduite
-          // après deux absences, quand c'est le cas.
-          const ReliabilityBanner(
-            margin: EdgeInsets.only(bottom: AppSpacing.lg),
-          ),
           // Le niveau de présence, juste sous les points : c'est ici qu'on
           // vient voir où on en est.
           if (attendance != null) ...[
             LevelBadgeCard(badge: attendance, isCp: false),
             const SizedBox(height: AppSpacing.lg),
           ],
+          // Ce que chaque présence rapporte en plus — et la priorité réduite
+          // après deux absences, quand c'est le cas.
+          const ReliabilityBanner(
+            margin: EdgeInsets.only(bottom: AppSpacing.lg),
+          ),
 
           // La roue de la chance, quand elle est ouverte.
           const WheelEntryCard(

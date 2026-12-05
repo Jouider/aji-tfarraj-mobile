@@ -4,8 +4,23 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
-## Prochaine version (après 1.1.31)
+## 1.1.32 (69) — à publier
 
+- **Casting refait** : l'écran des castings et la fiche d'un casting sont
+  plus vivants et plus clairs (grandes affiches, date limite bien visible,
+  animations).
+- **Vidéos et reels** sur un casting et sur une émission : l'équipe ajoute
+  depuis le panneau des vidéos (MP4, lues dans l'app en plein écran
+  vertical) ou des liens Instagram / TikTok / YouTube / Facebook (ouverts
+  dans leur app). Section « Vidéos » sur la page de l'émission, seulement
+  quand il y en a.
+- **Formulaire externe** sur un casting : un bouton mène au formulaire de
+  la production ; en mode « formulaire seul », on ne candidate pas dans
+  l'app. **Il faut le serveur à jour** (fait : backend #596).
+- **Règles du tournage** : 6ᵉ règle « Objets personnels » — la production
+  n'est pas responsable de la perte ou du vol des affaires (FR / AR).
+- **Google Analytics** : le rôle de l'utilisateur part en propriété
+  `user_role` (client, staff, admin, scanner, charge_public).
 - **« Je viens / Je ne viens plus » la veille** : à partir de la veille du
   tournage, une carte sur le billet, sur « Ma réservation » et dans la liste
   demande « Demain à 20:00 : vous venez toujours ? ». « Je viens » confirme
@@ -60,7 +75,7 @@ langue).
 - « Complet » renvoyé par le serveur s'affichait en anglais (« Not enough
   seats available ») : il est maintenant reconnu et traduit.
 
-## 1.1.31 (68) — à publier
+## 1.1.31 (68) — construite le 3 décembre 2026
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
   annulée par le public lui-même, jusqu'au début du tournage (depuis le
