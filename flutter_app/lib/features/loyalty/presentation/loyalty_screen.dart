@@ -7,6 +7,8 @@ import 'package:aji_tfarraj/app/design_system/states.dart';
 import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/localization/app_locale.dart';
+import 'package:aji_tfarraj/app/copywriting/attendance_copy.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/attendance_widgets.dart';
 import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
 import 'package:aji_tfarraj/features/loyalty/domain/points_summary.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/points_total_card.dart';
@@ -40,6 +42,15 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
   bool _watching = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Le bonus présence et les absences viennent avec le profil.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(loginAuthStateProvider.notifier).refreshUser();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final pointsAsync = ref.watch(myPointsProvider);
@@ -69,7 +80,10 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
     final locale = ref.watch(localeProvider);
 
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(myPointsProvider),
+      onRefresh: () async {
+        ref.invalidate(myPointsProvider);
+        await ref.read(loginAuthStateProvider.notifier).refreshUser();
+      },
       color: AppColors.accentInk,
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -84,6 +98,11 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
           ),
           const SizedBox(height: AppSpacing.lg),
 
+          // Ce que chaque présence rapporte en plus — et la priorité réduite
+          // après deux absences, quand c'est le cas.
+          const ReliabilityBanner(
+            margin: EdgeInsets.only(bottom: AppSpacing.lg),
+          ),
           // Le niveau de présence, juste sous les points : c'est ici qu'on
           // vient voir où on en est.
           if (attendance != null) ...[
@@ -216,6 +235,11 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
     switch (type) {
       case 'attendance':
         return locale == AppLocale.fr ? 'Présence' : 'الحضور';
+      // Its own line next to the presence, every time they come.
+      case 'presence_bonus':
+        return locale == AppLocale.fr
+            ? const AttendanceCopyFr().presenceBonusHistory
+            : const AttendanceCopyAr().presenceBonusHistory;
       case 'referral':
         return locale == AppLocale.fr ? 'Parrainage' : 'إحالة';
       case 'bonus':

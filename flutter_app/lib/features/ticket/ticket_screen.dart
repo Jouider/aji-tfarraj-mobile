@@ -24,6 +24,7 @@ import 'package:aji_tfarraj/app/design_system/states.dart';
 import 'package:aji_tfarraj/app/localization/locale_provider.dart';
 import 'package:aji_tfarraj/app/localization/strings.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/attendance_widgets.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/give_back_sheet.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/tickets/data/ticket_repository.dart';
@@ -941,7 +942,7 @@ class _TicketCardState extends ConsumerState<_TicketCard> {
     final isAr = ref.watch(isRtlProvider);
     final user = ref.watch(loginAuthStateProvider).user;
 
-    return CustomPaint(
+    final ticketView = CustomPaint(
       painter: _TicketShadowPainter(_tearY),
       foregroundPainter: _TicketBorderPainter(_tearY, AppColors.border),
       child: ClipPath(
@@ -983,8 +984,12 @@ class _TicketCardState extends ConsumerState<_TicketCard> {
                     Routes.reservationDetail('${ticket.reservationId}'),
                   ),
                   // Until the recording starts, someone who can no longer
-                  // come can say so: the seat goes to the waiting list.
-                  onCantCome: ticket.canFreeSeatAt(widget.clock.value)
+                  // come can say so: the seat goes to the waiting list. The
+                  // card under the ticket says it the day before.
+                  onCantCome: ticket.canFreeSeatAt(widget.clock.value) &&
+                          attendancePromptForTicket(
+                                  ticket, widget.clock.value) ==
+                              null
                       ? () => giveBackPlace(
                             context,
                             ref,
@@ -998,6 +1003,46 @@ class _TicketCardState extends ConsumerState<_TicketCard> {
           ),
         ),
       ),
+    );
+
+    // Under the ticket: « Je viens / Je ne viens plus » the day before, and
+    // the shuttle.
+    final now = widget.clock.value;
+    final prompt = attendancePromptForTicket(ticket, now);
+    final shuttle =
+        ticket.canFreeSeatAt(now) ? ticket.attendance?.shuttle : null;
+    if (prompt == null && shuttle == null) return ticketView;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ticketView,
+        const SizedBox(height: AppSpacing.md),
+        if (prompt != null)
+          AttendanceCard(
+            reservationId: ticket.reservationId,
+            prompt: prompt,
+            startsAt: show?.startsAt,
+            now: now,
+            shuttle: shuttle,
+            canFreeSeat: true,
+          )
+        else
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.cardDarkElevated,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: ShuttleLines(
+              shuttle: shuttle!,
+              isAr: isAr,
+              copy: ref.watch(stringsProvider).attendance,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -2265,69 +2310,75 @@ class _RulesReminderCard extends StatelessWidget {
         boxShadow: AppShadows.card,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          iconColor: AppColors.accentInk,
-          collapsedIconColor: AppColors.textMuted,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          leading:
-              Icon(Icons.info_outline, size: 20, color: AppColors.accentInk),
-          title: Text(
-            s.ticketRulesReminder,
-            style: AppTypography.labelLarge.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+      // The tile paints its splash on the nearest Material: this one, over
+      // the card's colour, not one hidden under it.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            iconColor: AppColors.accentInk,
+            collapsedIconColor: AppColors.textMuted,
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            leading:
+                Icon(Icons.info_outline, size: 20, color: AppColors.accentInk),
+            title: Text(
+              s.ticketRulesReminder,
+              style: AppTypography.labelLarge.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
             ),
-          ),
-          children: [
-            for (var i = 0; i < rules.length; i++)
-              Padding(
-                padding: EdgeInsets.only(bottom: i < rules.length - 1 ? 14 : 0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
+            children: [
+              for (var i = 0; i < rules.length; i++)
+                Padding(
+                  padding:
+                      EdgeInsets.only(bottom: i < rules.length - 1 ? 14 : 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            rules[i].title,
-                            style: AppTypography.labelMedium.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rules[i].title,
+                              style: AppTypography.labelMedium.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            rules[i].description,
-                            style: AppTypography.bodySmall.copyWith(
-                              fontSize: 13,
-                              height: 1.5,
-                              color: AppColors.textMuted,
+                            const SizedBox(height: 2),
+                            Text(
+                              rules[i].description,
+                              style: AppTypography.bodySmall.copyWith(
+                                fontSize: 13,
+                                height: 1.5,
+                                color: AppColors.textMuted,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

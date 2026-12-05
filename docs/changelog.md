@@ -4,8 +4,27 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
-## Prochaine version — en cours
+## Prochaine version (après 1.1.31)
 
+- **« Je viens / Je ne viens plus » la veille** : à partir de la veille du
+  tournage, une carte sur le billet, sur « Ma réservation » et dans la liste
+  demande « Demain à 20:00 : vous venez toujours ? ». « Je viens » confirme
+  (un appel de moins pour l'équipe) ; « Je ne viens plus » libère la place,
+  proposée aussitôt à la personne suivante de la liste d'attente.
+- **Place proposée de la liste d'attente** : « Une place s'est libérée ! »
+  avec « Je viens » ; l'équipe confirme la place et le billet arrive comme
+  d'habitude.
+- **Rappels push** la veille au soir et 3 h avant, avec l'heure et la
+  navette ; un toucher ouvre « Ma réservation ».
+- **Navette** : départ de l'aller (lieu, heure) et arrêt du retour, sur le
+  billet et sur « Ma réservation ».
+- **Bonus présence** : « +10 points bonus à chaque présence » sur l'écran
+  Fidélité, et une ligne « Bonus présence » dans l'historique.
+- **Priorité réduite** après deux absences sans prévenir : un bandeau rouge
+  dans « Mes réservations » et sur Fidélité explique pourquoi et comment la
+  retrouver (venir au prochain tournage).
+- Il faut le serveur à jour (`docs/attendance.md` côté serveur) ; sur un
+  ancien serveur, rien de tout ça ne s'affiche et l'app reste comme avant.
 - **Prochaines émissions** sur l'accueil (les 4 prochains tournages, toutes
   émissions confondues) et un agenda complet groupé par jour.
 - **« M'alerter »** sur un tournage complet : une notification quand une

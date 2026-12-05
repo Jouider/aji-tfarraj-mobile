@@ -6,6 +6,7 @@ import 'package:aji_tfarraj/app/copywriting/casting_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/wheel_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/follow_us_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/waitlist_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/attendance_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/upcoming_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/loyalty_home_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/departure_copy.dart';
@@ -1463,6 +1464,12 @@ class AppStrings {
   /// La liste d'attente, sur une réservation en attente.
   WaitlistCopy get waitlist =>
       locale == AppLocale.fr ? const WaitlistCopyFr() : const WaitlistCopyAr();
+
+  /// « Je viens / Je ne viens plus », la navette, le bonus présence et la
+  /// priorité réduite.
+  AttendanceCopy get attendance => locale == AppLocale.fr
+      ? const AttendanceCopyFr()
+      : const AttendanceCopyAr();
 
   // ============================================
   // Staff Check-in
