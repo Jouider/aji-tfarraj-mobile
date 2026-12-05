@@ -174,8 +174,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // If authenticated but profile is incomplete -> redirect to edit profile
       // (except when already on the edit profile screen to avoid redirect loops,
       // or when the user explicitly tapped "Skip for now" this session — the
-      // reservation flow then enforces completion via its own dialog + server
-      // 409 PROFILE_INCOMPLETE).
+      // reservation flow then enforces completion: « Réserver » shows what is
+      // missing before the tap, and the server answers 409 PROFILE_INCOMPLETE).
       final skippedProfile = ref.read(profileCompletionSkippedProvider);
       if (isAuthenticated &&
           currentPath != Routes.editProfile &&
