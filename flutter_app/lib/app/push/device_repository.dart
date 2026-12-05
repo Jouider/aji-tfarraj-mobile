@@ -1,5 +1,6 @@
 // filepath: /Users/mouadsmac/aji-tfarraj-mobile/flutter_app/lib/app/push/device_repository.dart
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
@@ -82,6 +83,30 @@ class DeviceRepository {
       _debugLog('Error unregistering device: $e');
       // Don't throw - unregistration failure shouldn't block logout
       return false;
+    }
+  }
+
+  /// Tell the backend this phone opened a broadcast notification, so the panel
+  /// shows an open rate for each send (« le taux d'ouverture compte plus que
+  /// le volume »).
+  ///
+  /// POST /api/push/opened — public: { campaign_id, token }. The FCM token
+  /// identifies the phone, because the user's session may have expired by the
+  /// time the notification is opened. Never throws, never retries a refresh:
+  /// a lost count is better than a blocked tap.
+  Future<void> reportOpen({
+    required int campaignId,
+    required String fcmToken,
+  }) async {
+    try {
+      await _apiClient.post(
+        '/api/push/opened',
+        data: {'campaign_id': campaignId, 'token': fcmToken},
+        options: Options(extra: {'skipRefresh': true}),
+      );
+      _debugLog('Open reported for campaign $campaignId');
+    } catch (e) {
+      _debugLog('Error reporting open: $e');
     }
   }
 

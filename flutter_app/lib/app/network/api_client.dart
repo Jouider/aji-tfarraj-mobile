@@ -395,6 +395,12 @@ class ApiException implements Exception {
   final String? code;
   final Map<String, dynamic>? errors;
 
+  /// Le corps JSON de la réponse d'erreur, tel quel. Certains refus ne portent
+  /// pas de `code` mais un champ qui les distingue (`reserved_seats` pour
+  /// « déjà réservé », `available_seats` pour « complet ») : sans ce corps,
+  /// il ne resterait que le texte du message pour les reconnaître.
+  final Map<String, dynamic>? body;
+
   /// Le téléphone n'a pas joint le serveur (pas de réseau, délai dépassé).
   /// Ni un bug de l'app ni du serveur : jamais envoyé à Sentry.
   final bool isNetwork;
@@ -404,6 +410,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.code,
     this.errors,
+    this.body,
     this.isNetwork = false,
   });
 
@@ -412,6 +419,7 @@ class ApiException implements Exception {
     int? statusCode = error.response?.statusCode;
     String? code;
     Map<String, dynamic>? errors;
+    Map<String, dynamic>? body;
     final isNetwork = isNetworkFailure(error);
 
     switch (error.type) {
@@ -435,6 +443,7 @@ class ApiException implements Exception {
         }
         final data = error.response?.data;
         if (data is Map<String, dynamic>) {
+          body = data;
           message = data['message'] ?? message;
           code = data['code'] as String?;
           errors = (data['errors'] as Map?)?.cast<String, dynamic>();
@@ -449,6 +458,7 @@ class ApiException implements Exception {
       statusCode: statusCode,
       code: code,
       errors: errors,
+      body: body,
       isNetwork: isNetwork,
     );
   }

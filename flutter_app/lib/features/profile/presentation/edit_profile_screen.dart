@@ -24,7 +24,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Session-scoped flag set when the user taps "Skip for now" on the forced
 /// profile-completion screen. While true, the router stops force-redirecting
 /// to [Routes.editProfile]. Reset on logout. Reservation flows still enforce
-/// completion via their own dialogs + server 409 PROFILE_INCOMPLETE.
+/// completion: « Réserver » shows the missing fields before the tap
+/// (reserveBlockFor), and the server answers 409 PROFILE_INCOMPLETE.
 final profileCompletionSkippedProvider = StateProvider<bool>((_) => false);
 
 class EditProfileScreen extends ConsumerStatefulWidget {

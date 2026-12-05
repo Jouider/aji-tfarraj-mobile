@@ -19,6 +19,9 @@ import 'package:aji_tfarraj/features/shows/data/shows_repository.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/shows/domain/episode.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
+import 'package:aji_tfarraj/features/reservations/domain/reserve_block.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/reserve_block_view.dart';
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:aji_tfarraj/features/referral/data/referral_repository.dart';
 import 'package:aji_tfarraj/features/referral/data/referral_attribution_service.dart';
 import 'package:aji_tfarraj/features/reservation/booking_show_summary_card_widget.dart';
@@ -57,6 +60,12 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
   /// mes propres moyens » — une réponse, pas une absence de réponse.
   bool _returnAnswered = false;
   String? _errorMessage;
+
+  /// Le dernier refus du serveur, quand l'app sait le nommer (déjà réservé,
+  /// complet, profil…) : il s'affiche comme un blocage vu d'avance, avec sa
+  /// sortie. Les autres refus restent un message dans [_errorMessage].
+  ReserveBlock? _serverBlock;
+  final _blockLog = ReserveBlockLog();
   final _referralCodeController = TextEditingController();
 
   /// L'adresse exacte, les soirs où la navette dépose chacun chez lui.
@@ -164,6 +173,28 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
     final isSoldOut = seatsLeft == 0;
     final dateFormat = DateFormat('dd MMM yyyy · HH:mm', 'fr_FR');
 
+    // Ce qui bloque, vu AVANT l'appui. Pas pendant l'envoi : la nouvelle
+    // réservation arrive dans la liste avant qu'on quitte l'écran, et se lirait
+    // « déjà réservé ».
+    final precheck = _isLoading
+        ? null
+        : episode == null
+            ? const ReserveBlock(ReserveBlockReason.unavailable)
+            : watchReserveBlock(ref, showId: show.id, episode: episode);
+    if (precheck != null) {
+      _blockLog.shown(context, ref, precheck,
+          showId: show.id, episodeId: episode?.id);
+    }
+    final block = precheck ?? _serverBlock;
+    final blockTexts = block == null
+        ? null
+        : ReserveBlockTexts.of(
+            block,
+            s.reserveBlock,
+            isAr: ref.watch(isRtlProvider),
+            soldOutCta: s.reserveSeatsSoldOutCta,
+          );
+
     return Stack(
       children: [
         SingleChildScrollView(
@@ -187,6 +218,14 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
 
+              // « Complet » est déjà dit par la bannière des places.
+              if (block != null &&
+                  !(block.reason == ReserveBlockReason.soldOut &&
+                      isSoldOut)) ...[
+                ReserveBlockNotice(block: block, texts: blockTexts!),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+
               if (_errorMessage != null) ...[
                 _ErrorBanner(message: _errorMessage!),
                 const SizedBox(height: AppSpacing.lg),
@@ -196,7 +235,8 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
               BookingInfoCard(s: s),
               const SizedBox(height: AppSpacing.lg),
 
-              if (!isSoldOut) ...[
+              // Rien à remplir pour une réservation qui ne passera pas.
+              if (!isSoldOut && block == null) ...[
                 // FIX: Referral code — expandable, secondary border on focus
                 ReferralCodeInput(
                   controller: _referralCodeController,
@@ -273,13 +313,28 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
             isSoldOut: isSoldOut,
             // Deux conditions, pas une : la case des conditions, et le
             // choix du retour quand une navette roule ce soir-là.
-            canConfirm: _agreedToTerms && _returnSettled(episode),
+            canConfirm:
+                block == null && _agreedToTerms && _returnSettled(episode),
             onConfirm: () => _submitReservation(context),
             s: s,
+            blockedLabel: blockTexts?.cta,
+            onUnblock: block == null ? null : _wayOut(context, block),
           ),
         ),
       ],
     );
+  }
+
+  /// La sortie du blocage, s'il y en a une. Elle efface le refus du serveur :
+  /// au retour (profil complété, place libérée), l'écran relit l'état au lieu
+  /// de rester sur l'ancien refus.
+  VoidCallback? _wayOut(BuildContext context, ReserveBlock block) {
+    final go = reserveBlockWayOut(context, block);
+    if (go == null) return null;
+    return () {
+      setState(() => _serverBlock = null);
+      go();
+    };
   }
 
   /// Un arrêt est choisi, un soir où la navette dépose chacun chez lui.
@@ -301,6 +356,7 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _serverBlock = null;
     });
 
     final showAsync = ref.read(showDetailProvider(showId));
@@ -354,17 +410,33 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
 
       router.go(Routes.reservationResult(reservation.id.toString()));
     } on ApiException catch (e) {
+      final block = classifyReserveError(e);
+      analytics.logReserveError(
+        reason: block.reason.analyticsName,
+        stage: 'server',
+        showId: showId,
+        episodeId: episodeId,
+        statusCode: e.statusCode,
+        errorCode: e.code,
+        missingFields: block.missingFields,
+      );
+      _blockLog.loggedByServer(episodeId, block.reason);
       if (!mounted) return;
-      if (e.statusCode == 409 && e.code == 'PROFILE_INCOMPLETE') {
-        setState(() => _isLoading = false);
-        _showProfileIncompleteDialog();
-        return;
-      }
+      _catchUpWith(block.reason, showId);
+      final named = block.reason != ReserveBlockReason.network &&
+          block.reason != ReserveBlockReason.unknown;
       setState(() {
         _isLoading = false;
-        _errorMessage = _getErrorMessage(e);
+        _serverBlock = named ? block : null;
+        _errorMessage = named ? null : _getErrorMessage(e);
       });
     } catch (e) {
+      analytics.logReserveError(
+        reason: ReserveBlockReason.unknown.analyticsName,
+        stage: 'server',
+        showId: showId,
+        episodeId: episodeId,
+      );
       if (!mounted) return;
       setState(() {
         _isLoading = false;
@@ -373,34 +445,26 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
     }
   }
 
-  void _showProfileIncompleteDialog() {
-    final s = ref.read(stringsProvider);
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: AppColors.surfaceOverlay,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(s.profileIncompleteWarning, style: AppTypography.h3),
-        content: Text(s.profileIncompleteMessage,
-            style: AppTypography.bodyMedium
-                .copyWith(color: AppColors.textSecondary)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: Text(s.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogCtx).pop();
-              context.push(Routes.editProfile);
-            },
-            child: Text(s.completeProfileButton),
-          ),
-        ],
-      ),
-    );
+  /// Le serveur savait quelque chose que l'app ignorait : on recharge ce qui
+  /// lui a manqué, pour que la prochaine fois le blocage se voie AVANT l'appui.
+  void _catchUpWith(ReserveBlockReason reason, int showId) {
+    switch (reason) {
+      case ReserveBlockReason.alreadyReserved:
+      case ReserveBlockReason.rejected:
+        ref.read(myReservationsProvider.notifier).refresh();
+      case ReserveBlockReason.profileIncomplete:
+        ref.read(loginAuthStateProvider.notifier).refreshUser();
+      case ReserveBlockReason.soldOut:
+      case ReserveBlockReason.unavailable:
+        ref.invalidate(showDetailProvider(showId));
+      default:
+        break;
+    }
   }
 
+  /// Le message d'un refus que l'app ne sait pas nommer. Les refus nommés
+  /// (déjà réservé, complet, profil…) passent par [classifyReserveError] : on
+  /// ne devine plus d'après le texte du message.
   String _getErrorMessage(ApiException e) {
     final s = ref.read(stringsProvider);
     if (e.statusCode == 422) {
@@ -411,12 +475,6 @@ class _ReserveSeatsScreenState extends ConsumerState<ReserveSeatsScreen> {
         }
       }
       return e.message;
-    }
-    if (e.statusCode == 409) return s.reserveSeatsErrSoldOut;
-    if (e.message.toLowerCase().contains('sold') ||
-        e.message.toLowerCase().contains('complet') ||
-        e.message.toLowerCase().contains('disponible')) {
-      return s.reserveSeatsErrNotEnough;
     }
     // Centralized mapping: 401 → session expired, 429 → rate limit,
     // parse/5xx → generic, null statusCode → network, else server message.

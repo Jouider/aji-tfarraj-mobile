@@ -21,6 +21,25 @@ langue).
 - Les notifications Wafacash, dépenses et paie ouvrent enfin leur écran au
   toucher (elles menaient à l'accueil).
 - Fiche Google Play FR / AR / EN dans le dépôt (`play-store-listing.md`).
+- **Taux d'ouverture des notifications** : quand on ouvre une notification
+  envoyée depuis le panneau (toucher la notification, ou « Ouvrir » sur le
+  bandeau app ouverte), l'app le dit au serveur (`POST /api/push/opened`,
+  avec le jeton FCM du téléphone, sans connexion requise) et à Google
+  Analytics (`notification_open`). Le panneau affiche alors, pour chaque
+  envoi, combien de personnes l'ont ouvert. Les téléphones pas encore à jour
+  ne comptent pas : les premiers taux seront sous-estimés. Voir
+  `push-notifications.md`.
+- **Une réservation qui ne passera pas se voit avant d'appuyer** : déjà
+  réservé, refusé, complet, moins de 18 ans, déjà confirmé(e) le même jour
+  sur une autre émission, profil incomplet (avec les champs qui manquent).
+  La barre « Réserver » de l'émission, les cartes des épisodes et l'écran de
+  réservation le disent à la place du bouton, et le bouton mène à la sortie
+  (« Voir ma réservation », « Compléter mon profil ») quand il y en a une.
+  La fenêtre « Profil incomplet » après l'appui disparaît.
+- **Événement `reserve_error`** (raison, `precheck` ou `server`) pour
+  mesurer ces blocages : voir `docs/reserve-errors.md`.
+- « Complet » renvoyé par le serveur s'affichait en anglais (« Not enough
+  seats available ») : il est maintenant reconnu et traduit.
 
 ## 1.1.31 (68) — à publier
 

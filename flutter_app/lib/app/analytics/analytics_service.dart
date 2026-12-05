@@ -2,7 +2,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Central analytics service — thin wrapper around FirebaseAnalytics.
-/// All 5 events defined in the Trello card are here.
+/// The 5 events of the Trello card, plus `reserve_error`.
 class AnalyticsService {
   final FirebaseAnalytics? _analytics;
 
@@ -52,6 +52,46 @@ class AnalyticsService {
     );
   }
 
+  /// A reservation that cannot go through, and why.
+  ///
+  /// [stage] says when it was found:
+  /// - `precheck`: the app saw it BEFORE the tap and showed the block instead
+  ///   of the button — logged once per screen and per episode;
+  /// - `server`: the user tapped « Confirmer » and the server refused.
+  ///
+  /// [reason] is a [ReserveBlockReason.analyticsName]: `already_reserved`,
+  /// `rejected`, `unavailable`, `sold_out`, `age`, `same_day`,
+  /// `profile_incomplete`, `network`, `unknown`. [statusCode] and [errorCode]
+  /// come with `server` only; [missingFields] with `profile_incomplete`.
+  /// See docs/reserve-errors.md.
+  Future<void> logReserveError({
+    required String reason,
+    required String stage,
+    required int showId,
+    int? episodeId,
+    int? statusCode,
+    String? errorCode,
+    List<String> missingFields = const [],
+  }) async {
+    await _analytics?.logEvent(
+      name: 'reserve_error',
+      parameters: {
+        'reason': reason,
+        'stage': stage,
+        'show_id': showId,
+        if (episodeId != null) 'episode_id': episodeId,
+        if (statusCode != null) 'status_code': statusCode,
+        if (errorCode != null) 'error_code': _param(errorCode),
+        if (missingFields.isNotEmpty)
+          'missing_fields': _param(missingFields.join(',')),
+      },
+    );
+  }
+
+  /// Firebase drops string parameters longer than 100 characters.
+  static String _param(String value) =>
+      value.length <= 100 ? value : value.substring(0, 100);
+
   /// User lands on the ticket screen and a valid ticket is displayed.
   Future<void> logTicketGenerated({
     required String ticketCode,
@@ -63,6 +103,15 @@ class AnalyticsService {
         'ticket_code': ticketCode,
         'show_id': showId,
       },
+    );
+  }
+
+  /// A broadcast push notification was opened (tap on it, or « Ouvrir » on the
+  /// in-app banner). campaign_id is the send's id in the panel history.
+  Future<void> logNotificationOpen({required int campaignId}) async {
+    await _analytics?.logEvent(
+      name: 'notification_open',
+      parameters: {'campaign_id': campaignId},
     );
   }
 
