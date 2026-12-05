@@ -20,6 +20,10 @@ import 'package:aji_tfarraj/features/reservations/domain/reservation.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/reservation_status.dart';
 import 'package:aji_tfarraj/features/review/data/review_prompter.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/waitlist_widgets.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/attendance_widgets.dart';
+import 'package:aji_tfarraj/features/reservation/reservation_detail_screen.dart'
+    show reservationClockProvider;
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 
 /// My Reservations Screen with 3 tabs: Pending, Approved, Past
 class MyReservationsScreen extends ConsumerStatefulWidget {
@@ -47,6 +51,11 @@ class _MyReservationsScreenState extends ConsumerState<MyReservationsScreen>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _startAutoRefresh();
+    // Absences and the presence bonus come with the profile: read it again,
+    // a reduced priority must show here as soon as it is set.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(loginAuthStateProvider.notifier).refreshUser();
+    });
   }
 
   @override
@@ -103,7 +112,18 @@ class _MyReservationsScreenState extends ConsumerState<MyReservationsScreen>
           retryText: s.myResRetryLabel,
           onRetry: () => ref.read(myReservationsProvider.notifier).refresh(),
         ),
-        data: (reservations) => _buildTabContent(reservations),
+        data: (reservations) => Column(
+          children: [
+            // Two absences without notice: the requests come after the
+            // others', and the way back.
+            const ReliabilityBanner(
+              onlyWhenReduced: true,
+              margin: EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+            ),
+            Expanded(child: _buildTabContent(reservations)),
+          ],
+        ),
       ),
     );
   }
@@ -369,6 +389,11 @@ class _ReservationCard extends ConsumerStatefulWidget {
 class _ReservationCardState extends ConsumerState<_ReservationCard> {
   bool _isCancelling = false;
 
+  static AttendancePrompt? _promptHere(Reservation r) {
+    final prompt = attendancePromptFor(r);
+    return prompt == AttendancePrompt.confirmed ? null : prompt;
+  }
+
   @override
   Widget build(BuildContext context) {
     final reservation = widget.reservation;
@@ -562,9 +587,22 @@ class _ReservationCardState extends ConsumerState<_ReservationCard> {
             ),
 
             // Plateau complet : on attend une place, téléphone allumé.
-            if (reservation.onWaitlist)
+            if (reservation.onWaitlist && !reservation.canSayComing)
               WaitlistNotice(
                 reservation: reservation,
+                margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              ),
+
+            // « Je viens / Je ne viens plus » la veille ; une place proposée
+            // de la liste d'attente. Une fois la présence confirmée, la carte
+            // de la réservation le dit : pas ici.
+            if (_promptHere(reservation) case final prompt?)
+              AttendanceCard(
+                reservationId: reservation.id,
+                prompt: prompt,
+                startsAt: reservation.show?.startsAt,
+                now: ref.watch(reservationClockProvider)(),
+                canFreeSeat: true,
                 margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
               ),
 

@@ -16,6 +16,7 @@ import 'package:aji_tfarraj/app/design_system/typography.dart';
 import 'package:aji_tfarraj/app/design_system/loaders.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
 import 'package:aji_tfarraj/features/reservations/domain/reservation.dart';
+import 'package:aji_tfarraj/features/reservations/presentation/attendance_widgets.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/give_back_sheet.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/reservation_status.dart';
 import 'package:aji_tfarraj/features/reservations/presentation/waitlist_widgets.dart';
@@ -110,6 +111,9 @@ class _DetailBody extends ConsumerWidget {
     final isAr = ref.watch(isRtlProvider);
     final look = _StatusLook.of(reservation, s, isAr);
     final show = reservation.show;
+    final prompt = attendancePromptFor(reservation);
+    final shuttle = reservation.attendance?.shuttle;
+    final approved = ReservationStatusHelper(reservation.status).isApproved;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,9 +128,36 @@ class _DetailBody extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         _StatusPanel(reservation: reservation, look: look),
+        // The day before: « Je viens / Je ne viens plus ». On the waiting
+        // list: a seat offered.
+        if (prompt != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          AttendanceCard(
+            reservationId: reservation.id,
+            prompt: prompt,
+            startsAt: show?.startsAt,
+            now: now,
+            shuttle: approved ? shuttle : null,
+            canFreeSeat: reservation.canFreeSeatAt(now),
+          ),
+        ],
         if (show != null) ...[
           const SizedBox(height: AppSpacing.lg),
           _FactsGrid(show: show, isAr: isAr, copy: s.reservation, now: now),
+        ],
+        // The shuttle, before the day before too.
+        if (prompt == null && approved && shuttle != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: AppColors.cardDarkElevated,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+            ),
+            child:
+                ShuttleLines(shuttle: shuttle, isAr: isAr, copy: s.attendance),
+          ),
         ],
         const SizedBox(height: AppSpacing.md),
         _ReferenceStrip(reservation: reservation),
@@ -890,7 +921,9 @@ class _Actions extends ConsumerWidget {
             onPressed: () => context.go(Routes.ticket),
             filled: true,
           ),
-        if (reservation.canFreeSeatAt(now)) ...[
+        // The attendance card above already offers « Je ne viens plus ».
+        if (reservation.canFreeSeatAt(now) &&
+            attendancePromptFor(reservation) == null) ...[
           const SizedBox(height: AppSpacing.md),
           _CantComeCard(
             copy: copy,

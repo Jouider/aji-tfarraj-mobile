@@ -363,6 +363,14 @@ The backend sends notifications in three formats:
    - `type: "ticket"` → `/ticket`
    - `type: "system"` → `/home`
 
+The attendance pushes (`kind`: `reminder_day_before`,
+`reminder_day_before_confirmed`, `reminder_soon`, `waitlist_seat_offered`)
+are `type: "reservation"` with a `reservation_id`: they open « Ma
+réservation », where « Je viens / Je ne viens plus » is asked.
+`kind: "priority_reduced"` has no id: it opens « Mes réservations » and the
+app reads the profile again for the banner. Any `type: "reservation"` push
+in the foreground refreshes the reservations and the tickets.
+
 ---
 
 ## Testing Guide

@@ -111,6 +111,27 @@ class ReservationsRepository {
     }
   }
 
+  /// « Je viens » : confirms a seat the day before, or takes a seat offered
+  /// from the waiting list. The reservation as it now stands.
+  Future<Reservation> confirmComing(int id) async {
+    try {
+      final response = await _apiClient.post(AppConfig.confirmReservation(id));
+      final data = response.data;
+
+      if (data is Map<String, dynamic> &&
+          data.containsKey('data') &&
+          data['data'] is Map) {
+        return Reservation.fromJson(data['data'] as Map<String, dynamic>);
+      }
+
+      return Reservation.fromJson(data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
   /// Cancel a reservation
   Future<void> cancelReservation(int id) async {
     try {
@@ -164,6 +185,14 @@ class MyReservationsNotifier extends AsyncNotifier<List<Reservation>> {
       returnPointAsked: returnPointAsked,
     );
     // Refresh the list after creating
+    await refresh();
+    return reservation;
+  }
+
+  /// « Je viens », then the list again.
+  Future<Reservation> confirmComing(int id) async {
+    final repository = ref.read(reservationsRepositoryProvider);
+    final reservation = await repository.confirmComing(id);
     await refresh();
     return reservation;
   }

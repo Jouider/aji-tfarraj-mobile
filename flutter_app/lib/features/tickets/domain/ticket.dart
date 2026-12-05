@@ -1,3 +1,4 @@
+import 'package:aji_tfarraj/features/reservations/domain/attendance.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 
 /// Lightweight reservation data for ticket context (avoids circular import)
@@ -8,12 +9,17 @@ class TicketReservationInfo {
   final String status;
   final Show? show;
 
+  /// « Je viens / Je ne viens plus », and the shuttle. Null on an older
+  /// server.
+  final ReservationAttendance? attendance;
+
   TicketReservationInfo({
     required this.id,
     required this.showId,
     required this.seats,
     required this.status,
     this.show,
+    this.attendance,
   });
 
   factory TicketReservationInfo.fromJson(Map<String, dynamic> json) {
@@ -25,6 +31,7 @@ class TicketReservationInfo {
       show: json['show'] != null
           ? Show.fromJson(json['show'] as Map<String, dynamic>)
           : null,
+      attendance: ReservationAttendance.fromJson(json['attendance']),
     );
   }
 
@@ -35,6 +42,7 @@ class TicketReservationInfo {
       'seats': seats,
       'status': status,
       'show': show?.toJson(),
+      'attendance': attendance?.toJson(),
     };
   }
 }
@@ -98,6 +106,9 @@ class Ticket {
 
   /// Get show from reservation info (convenience getter)
   Show? get show => reservationInfo?.show;
+
+  /// « Je viens / Je ne viens plus », and the shuttle.
+  ReservationAttendance? get attendance => reservationInfo?.attendance;
 
   /// The moment this ticket stops being "upcoming".
   ///

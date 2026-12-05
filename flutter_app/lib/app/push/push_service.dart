@@ -14,6 +14,7 @@ import 'package:aji_tfarraj/app/push/push_router.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/features/notifications/domain/app_notification.dart';
 import 'package:aji_tfarraj/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
 import 'package:aji_tfarraj/features/tickets/data/ticket_repository.dart';
 import 'package:aji_tfarraj/features/support/data/support_service.dart'
@@ -305,6 +306,11 @@ class PushService {
         _ref?.read(myReservationsProvider.notifier).refresh();
         // A ticket just issued or scanned at the door shows right away.
         _ref?.read(myTicketsProvider.notifier).refresh();
+        // Priority reduced after two absences: the banner comes with the
+        // profile.
+        if (message.data['kind'] == 'priority_reduced') {
+          _ref?.read(loginAuthStateProvider.notifier).refreshUser();
+        }
       }
 
       // A support reply: whatever shows support asks for it now, instead of
