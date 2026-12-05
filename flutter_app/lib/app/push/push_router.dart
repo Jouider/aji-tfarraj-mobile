@@ -48,7 +48,9 @@ class PushRouter {
           return Routes.home;
 
         case NotificationType.unknown:
-          return Routes.home;
+          // Les autres types (place libérée, Wafacash, dépenses, paie…) ont
+          // leur route dans les données brutes.
+          return getRouteFromData(notification.rawData);
       }
     } catch (e) {
       _debugLog('Error getting route for notification: $e');
@@ -93,6 +95,18 @@ class PushRouter {
         return Routes.expenses;
       }
 
+      // « Une place s'est libérée » : l'épisode, prêt à réserver ; à défaut
+      // la fiche de l'émission, à défaut l'agenda.
+      if (type == 'seat_available') {
+        final showId = data['show_id']?.toString();
+        final episodeId = data['episode_id']?.toString();
+        if (_isId(showId) && _isId(episodeId)) {
+          return Routes.episodeReserve(showId!, episodeId!);
+        }
+        if (_isId(showId)) return Routes.showDetail(showId!);
+        return Routes.upcoming;
+      }
+
       // Le staff du jour : 200 DH ajoutés à sa paie.
       if (type == 'staff_pay') {
         return Routes.staffPay;
@@ -104,6 +118,8 @@ class PushRouter {
       return Routes.home;
     }
   }
+
+  static bool _isId(String? v) => v != null && int.tryParse(v) != null;
 
   /// Navigate using GoRouter instance
   /// Safe navigation that handles errors gracefully
@@ -198,6 +214,14 @@ class PushRouter {
       '/charge-public',
       // « Réponse du support » ouvre la conversation.
       '/support',
+      // Rétention : l'agenda, la fidélité, les récompenses, la roue — pour les
+      // notifications et campagnes qui y renvoient.
+      '/upcoming',
+      '/browse',
+      '/loyalty',
+      '/rewards',
+      '/my-rewards',
+      '/wheel',
     ];
 
     // Check if route matches any valid prefix

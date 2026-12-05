@@ -51,6 +51,10 @@ class User {
   final String? snapchat;
   final String? facebook;
 
+  /// Présences et absences : le bonus présence, la priorité réduite après
+  /// deux absences. Null sur un vieux serveur.
+  final UserReliability? reliability;
+
   User({
     required this.id,
     required this.name,
@@ -79,6 +83,7 @@ class User {
     this.tiktok,
     this.snapchat,
     this.facebook,
+    this.reliability,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -124,6 +129,7 @@ class User {
       badges: json['badges'] is Map<String, dynamic>
           ? UserBadges.fromJson(json['badges'] as Map<String, dynamic>)
           : null,
+      reliability: UserReliability.fromJson(json['reliability']),
     );
   }
 
@@ -156,6 +162,7 @@ class User {
       'staff_pay': staffPay,
       'expenses': expenses,
       'badges': badges?.toJson(),
+      'reliability': reliability?.toJson(),
     };
   }
 
@@ -187,6 +194,7 @@ class User {
     bool? staffPay,
     bool? expenses,
     UserBadges? badges,
+    UserReliability? reliability,
     bool clearAvatar = false,
     bool clearPhoneVerification = false,
   }) {
@@ -220,6 +228,7 @@ class User {
       tiktok: tiktok ?? this.tiktok,
       snapchat: snapchat ?? this.snapchat,
       facebook: facebook ?? this.facebook,
+      reliability: reliability ?? this.reliability,
     );
   }
 
@@ -256,6 +265,43 @@ class User {
     }
     return name;
   }
+}
+
+/// Ce que la règle de présence dit de la personne (`reliability` de
+/// /auth/me) : des points bonus à chaque présence, la priorité réduite après
+/// [absencesLimit] absences sans prévenir, rendue dès qu'elle revient.
+class UserReliability {
+  const UserReliability({
+    this.priorityReduced = false,
+    this.absences = 0,
+    this.absencesLimit = 2,
+    this.presenceBonus = 0,
+  });
+
+  final bool priorityReduced;
+
+  /// Absences qui comptent : récentes, et depuis sa dernière présence.
+  final int absences;
+  final int absencesLimit;
+  final int presenceBonus;
+
+  static UserReliability? fromJson(Object? json) {
+    if (json is! Map) return null;
+    int number(Object? v, int fallback) => v is num ? v.toInt() : fallback;
+    return UserReliability(
+      priorityReduced: json['priority_reduced'] == true,
+      absences: number(json['absences'], 0),
+      absencesLimit: number(json['absences_limit'], 2),
+      presenceBonus: number(json['presence_bonus'], 0),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'priority_reduced': priorityReduced,
+        'absences': absences,
+        'absences_limit': absencesLimit,
+        'presence_bonus': presenceBonus,
+      };
 }
 
 /// Authentication response containing token, expiry, and user

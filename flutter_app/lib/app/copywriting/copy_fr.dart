@@ -435,8 +435,6 @@ class ProfileCopyFr {
   String get editSectionContact => 'Contact';
   String get incompleteWarning =>
       'Complétez votre profil pour pouvoir réserver';
-  String get incompleteMessage =>
-      'Veuillez renseigner votre prénom, nom, ville, quartier et vérifier votre numéro de téléphone avant de réserver.';
   String get completeProfileButton => 'Compléter mon profil';
   String get firstNameLabel => 'Prénom';
   String get lastNameLabel => 'Nom';
@@ -567,8 +565,6 @@ class ReserveSeatsCopyFr {
   String get recap => 'Récapitulatif';
   String get confirm => 'Confirmer la réservation';
   String get soldOutCta => 'Complet';
-  String get errSoldOut => 'Places complètes. Pas assez de places disponibles.';
-  String get errNotEnough => 'Pas assez de places disponibles.';
   String get agreementCheckboxLabel =>
       "J'ai lu et j'accepte les conditions de participation.";
   String get agreementReadRules => 'Lire le règlement';

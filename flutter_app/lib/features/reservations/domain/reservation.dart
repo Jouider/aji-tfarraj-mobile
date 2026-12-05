@@ -1,3 +1,4 @@
+import 'package:aji_tfarraj/features/reservations/domain/attendance.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/tickets/domain/ticket.dart';
 
@@ -22,6 +23,9 @@ class Reservation {
   /// serveur. Le `status` reste « En attente » dans les deux cas.
   final String? waitlist;
 
+  /// « Je viens / Je ne viens plus ». Null on an older server.
+  final ReservationAttendance? attendance;
+
   Reservation({
     required this.id,
     required this.userId,
@@ -36,6 +40,7 @@ class Reservation {
     this.show,
     this.ticket,
     this.waitlist,
+    this.attendance,
   });
 
   /// Sur la liste d'attente, et seulement tant que la demande est en attente.
@@ -44,6 +49,14 @@ class Reservation {
       (status == 'pending_review' || status == 'contacting');
 
   bool get waitlistComing => onWaitlist && waitlist == 'coming';
+
+  /// A seat was freed and offered to them: « Je viens » takes it, the team
+  /// approves it.
+  bool get seatOffered =>
+      onWaitlist && !waitlistComing && (attendance?.seatOffered ?? false);
+
+  /// « Je viens » can be said now (the server decides when).
+  bool get canSayComing => attendance?.canConfirm ?? false;
 
   /// A confirmed seat can be given back until the recording starts: someone
   /// who says they won't come is worth more than an empty chair. The server
@@ -73,6 +86,7 @@ class Reservation {
         'seats': json['seats'],
         'status': json['status'],
         'show': json['show'],
+        'attendance': json['attendance'],
       };
       ticket =
           Ticket.fromJsonWithReservationContext(ticketJson, reservationContext);
@@ -96,6 +110,7 @@ class Reservation {
       show: show,
       ticket: ticket,
       waitlist: json['waitlist'] as String?,
+      attendance: ReservationAttendance.fromJson(json['attendance']),
     );
   }
 
@@ -115,6 +130,7 @@ class Reservation {
       'show': show?.toJson(),
       'ticket': ticket?.toJson(),
       'waitlist': waitlist,
+      'attendance': attendance?.toJson(),
     };
   }
 

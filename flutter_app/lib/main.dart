@@ -7,6 +7,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:aji_tfarraj/features/attribution/data/attribution_service.dart';
 import 'package:aji_tfarraj/app/config/app_config.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart' show ApiException;
 import 'package:aji_tfarraj/firebase_options.dart';
@@ -150,10 +151,22 @@ class _AjiTfarrajAppState extends ConsumerState<AjiTfarrajApp> {
     // appears (login / register / social) so a link tapped while logged out is
     // still bound right after sign-in.
     attribution.resolvePendingTokenIfAuthenticated();
+
+    // Acquisition : d'où vient l'installation (referrer de Play, une fois),
+    // envoyé au serveur dès qu'une personne est connectée.
+    final acquisition = ref.read(attributionServiceProvider);
+    acquisition.captureInstall();
+    acquisition.sendIfNeeded();
+
     ref.listenManual(authStateProvider, (previous, next) {
       final token = next.valueOrNull;
       if (token != null && token.isNotEmpty) {
         attribution.resolvePendingTokenIfAuthenticated();
+        acquisition.sendIfNeeded();
+      } else if (next.hasValue) {
+        // Un autre compte peut se connecter sur ce téléphone : il recevra
+        // la provenance à son tour.
+        acquisition.forgetSent();
       }
     });
   }

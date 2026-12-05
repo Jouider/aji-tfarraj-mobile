@@ -412,8 +412,6 @@ class ProfileCopyAr {
   String get editSectionLocation => 'الموقع';
   String get editSectionContact => 'التواصل';
   String get incompleteWarning => 'أكمل ملفك الشخصي لتتمكن من الحجز';
-  String get incompleteMessage =>
-      'يرجى إدخال اسمك الأول والأخير والمدينة والحي، والتحقق من رقم هاتفك قبل الحجز.';
   String get completeProfileButton => 'إكمال الملف الشخصي';
   String get firstNameLabel => 'الاسم الأول';
   String get lastNameLabel => 'الاسم الأخير';
@@ -578,8 +576,6 @@ class ReserveSeatsCopyAr {
   String get recap => 'ملخص';
   String get confirm => 'تأكيد الحجز';
   String get soldOutCta => 'مكتمل';
-  String get errSoldOut => 'المقاعد ممتلئة. لا توجد مقاعد كافية.';
-  String get errNotEnough => 'لا توجد مقاعد كافية.';
   String get agreementCheckboxLabel => 'لقد قرأت وأوافق على شروط المشاركة.';
   String get agreementReadRules => 'قراءة النظام الداخلي';
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:aji_tfarraj/features/attribution/presentation/share_referral.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/app/design_system/spacing.dart';
@@ -70,10 +70,13 @@ class MyReferralLinksScreen extends ConsumerWidget {
                 final origin = box != null && box.hasSize
                     ? box.localToGlobal(Offset.zero) & box.size
                     : null;
-                await Share.share(
-                  s.referralShareMessage(
-                      link.show.localizedTitle(isAr), link.referralLink),
-                  sharePositionOrigin: origin,
+                await shareReferralLink(
+                  ref,
+                  link: link.referralLink,
+                  message: (url) => s.referralShareMessage(
+                      link.show.localizedTitle(isAr), url),
+                  showId: link.show.id,
+                  origin: origin,
                 );
               } catch (e) {
                 if (!context.mounted) return;

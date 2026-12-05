@@ -19,6 +19,8 @@ import 'package:aji_tfarraj/features/review/data/review_prompter.dart';
       'referral' => (route: Routes.referralStats, tab: false),
       'lucky_wheel' => (route: Routes.wheel, tab: false),
       'casting_profile' => (route: Routes.casting, tab: false),
+      'upcoming' => (route: Routes.upcoming, tab: false),
+      'loyalty' => (route: Routes.loyalty, tab: false),
       _ => (route: Routes.home, tab: true),
     };
 

@@ -10,10 +10,13 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
+import 'package:aji_tfarraj/app/push/device_repository.dart';
 import 'package:aji_tfarraj/app/push/push_router.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
 import 'package:aji_tfarraj/features/notifications/domain/app_notification.dart';
 import 'package:aji_tfarraj/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:aji_tfarraj/features/reservations/data/reservations_repository.dart';
 import 'package:aji_tfarraj/features/tickets/data/ticket_repository.dart';
 import 'package:aji_tfarraj/features/support/data/support_service.dart'
@@ -72,6 +75,13 @@ class PushService {
   /// the tap is never silently dropped.
   AppNotification? _pendingNotification;
 
+  /// Broadcasts already reported as opened in this run (one count per tap
+  /// path is enough; the backend dedupes per phone anyway).
+  final Set<int> _reportedOpens = <int>{};
+
+  /// Opens that happened before [setRef] (cold start from a notification).
+  final List<int> _pendingOpens = <int>[];
+
   // Stream controller for notification taps
   final StreamController<AppNotification> _notificationTapController =
       StreamController<AppNotification>.broadcast();
@@ -115,6 +125,44 @@ class PushService {
   /// Set Riverpod ref for state management
   void setRef(WidgetRef ref) {
     _ref = ref;
+
+    if (_pendingOpens.isNotEmpty) {
+      final pending = List<int>.of(_pendingOpens);
+      _pendingOpens.clear();
+      for (final id in pending) {
+        unawaited(_sendOpen(ref, id));
+      }
+    }
+  }
+
+  /// Count an opened broadcast. The backend puts `campaign_id` (the send's id)
+  /// in every mass notification; other pushes (reservation, support…) have
+  /// none and are ignored here.
+  void _reportOpen(Map<String, dynamic> data) {
+    final id = int.tryParse('${data['campaign_id'] ?? ''}');
+    if (id == null || !_reportedOpens.add(id)) return;
+
+    final ref = _ref;
+    if (ref == null) {
+      _pendingOpens.add(id);
+      return;
+    }
+    unawaited(_sendOpen(ref, id));
+  }
+
+  Future<void> _sendOpen(WidgetRef ref, int campaignId) async {
+    try {
+      final analytics = ref.read(analyticsServiceProvider);
+      final devices = ref.read(deviceRepositoryProvider);
+
+      unawaited(analytics.logNotificationOpen(campaignId: campaignId));
+
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      await devices.reportOpen(campaignId: campaignId, fcmToken: token);
+    } catch (e) {
+      _debugLog('Error reporting notification open: $e');
+    }
   }
 
   /// Set router for navigation. Flushes any notification tap that arrived while
@@ -173,6 +221,8 @@ class PushService {
       data = (decoded is Map)
           ? Map<String, dynamic>.from(decoded)
           : <String, dynamic>{'deep_link': payload};
+
+      _reportOpen(data);
 
       // Une notification qui ouvre le store, reçue app ouverte : même geste
       // qu'app fermée (_handleMessageOpenedApp).
@@ -305,6 +355,11 @@ class PushService {
         _ref?.read(myReservationsProvider.notifier).refresh();
         // A ticket just issued or scanned at the door shows right away.
         _ref?.read(myTicketsProvider.notifier).refresh();
+        // Priority reduced after two absences: the banner comes with the
+        // profile.
+        if (message.data['kind'] == 'priority_reduced') {
+          _ref?.read(loginAuthStateProvider.notifier).refreshUser();
+        }
       }
 
       // A support reply: whatever shows support asks for it now, instead of
@@ -329,6 +384,8 @@ class PushService {
   /// Handle message when app is opened from background (or terminated).
   void _handleMessageOpenedApp(RemoteMessage message) {
     _debugLog('App opened from notification: ${message.messageId}');
+
+    _reportOpen(message.data);
 
     // Store-redirect push (mass "please update" campaign): open the platform
     // store and stop — these have no in-app destination.
@@ -427,6 +484,7 @@ class PushService {
             TextButton(
               onPressed: () {
                 ScaffoldMessenger.of(context).hideCurrentMaterialBanner();
+                _reportOpen(notification.rawData);
                 _handleNotificationTap(notification);
               },
               child: const Text(
@@ -488,6 +546,9 @@ class PushService {
           'ticket_code': notification.ticketCode,
         'deep_link': notification.deepLink ??
             PushRouter.getRouteForNotification(notification),
+        // A broadcast shown while the app is open: its tap counts as an open.
+        if (notification.rawData['campaign_id'] != null)
+          'campaign_id': '${notification.rawData['campaign_id']}',
         ...extra,
       });
 
