@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:aji_tfarraj/app/analytics/analytics_service.dart';
 import 'package:aji_tfarraj/app/auth/token_storage.dart';
 import 'package:aji_tfarraj/app/config/app_config.dart';
 import 'package:aji_tfarraj/app/push/push_token_provider.dart';
@@ -399,7 +400,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   AuthNotifier(this._repository, this._tokenStorage, this._ref)
       : super(const AuthState()) {
+    addListener(_syncAnalyticsRole, fireImmediately: false);
     _checkAuthStatus();
+  }
+
+  /// Last role sent to analytics, to avoid re-sending on every state change.
+  String? _sentRole;
+
+  /// Keeps the GA4 `user_role` user property in step with the signed-in user
+  /// (login, social sign-in, app start, refresh) and clears it on sign-out.
+  void _syncAnalyticsRole(AuthState s) {
+    final String? role;
+    if (s.status == AuthStatus.authenticated && s.user != null) {
+      role = s.user!.role ?? 'client';
+    } else if (s.status == AuthStatus.unauthenticated) {
+      role = null;
+    } else {
+      return; // loading / initial: keep whatever was last sent
+    }
+    if (role == _sentRole) return;
+    _sentRole = role;
+    _ref.read(analyticsServiceProvider).setUserRole(role);
   }
 
   /// Check if user is already logged in on app start.
