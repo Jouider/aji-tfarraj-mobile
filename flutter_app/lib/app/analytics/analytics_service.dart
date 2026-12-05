@@ -8,6 +8,16 @@ class AnalyticsService {
 
   AnalyticsService(this._analytics);
 
+  /// GA4 user property `user_role` (custom dimension "Role", user scope).
+  /// Pass null on logout so the next person on the device isn't tagged.
+  Future<void> setUserRole(String? role) async {
+    try {
+      await _analytics?.setUserProperty(name: 'user_role', value: role);
+    } catch (_) {
+      // Analytics must never break the auth flow.
+    }
+  }
+
   /// User opens a show detail screen.
   Future<void> logViewShow({
     required int showId,
