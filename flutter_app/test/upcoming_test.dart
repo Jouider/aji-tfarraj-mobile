@@ -27,6 +27,7 @@ import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/upcoming/data/seat_alerts.dart';
 import 'package:aji_tfarraj/features/upcoming/domain/upcoming_episode.dart';
 import 'package:aji_tfarraj/features/upcoming/presentation/seat_alert_button.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_episode_card.dart';
 import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_episode_tile.dart';
 
 final _now = DateTime(2026, 12, 5, 12);
@@ -433,6 +434,111 @@ void main() {
     testWidgets('dernières places', (tester) async {
       await pump(tester, row(reserved: 96), AppLocale.fr);
       expect(find.text('Plus que 4 places'), findsOneWidget);
+    });
+  });
+
+  group('l\'affiche (carrousel de l\'accueil)', () {
+    final now = DateTime(2026, 12, 5, 12);
+
+    Future<void> pump(WidgetTester tester, Widget child, AppLocale locale) async {
+      SharedPreferences.setMockInitialValues({});
+      final sp = await SharedPreferences.getInstance();
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(sp),
+          stringsProvider.overrideWithValue(AppStrings(locale)),
+          isRtlProvider.overrideWithValue(locale == AppLocale.ar),
+          authStateProvider.overrideWith(() => _FakeAuth(null)),
+        ],
+        child: MaterialApp(
+          home: Directionality(
+            textDirection:
+                locale == AppLocale.ar ? TextDirection.rtl : TextDirection.ltr,
+            child: Scaffold(body: Center(child: child)),
+          ),
+        ),
+      ));
+      // Le point du « jour même » respire sans fin : pas de pumpAndSettle.
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
+    UpcomingEpisode row({
+      int reserved = 10,
+      Duration from = const Duration(days: 3),
+      int id = 5,
+    }) =>
+        UpcomingEpisode(
+          _show(1),
+          _show(1, episodes: [
+            _ep(id, at: now.add(from), reserved: reserved),
+          ]).episodes.single,
+        );
+
+    for (final locale in AppLocale.values) {
+      testWidgets('des places : le nombre, sans débordement (${locale.name})',
+          (tester) async {
+        await pump(
+            tester, UpcomingEpisodeCard(row: row(), now: now), locale);
+        final copy = AppStrings(locale).upcoming;
+        expect(find.text(copy.seatsLeft(90)), findsOneWidget);
+        expect(find.text(copy.alertMe), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('complet : la cloche, sans débordement (${locale.name})',
+          (tester) async {
+        await pump(tester, UpcomingEpisodeCard(row: row(reserved: 100), now: now),
+            locale);
+        final copy = AppStrings(locale).upcoming;
+        expect(find.byType(SeatAlertButton), findsOneWidget);
+        expect(find.text(copy.full), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('le jour même : « Dans 2 h » (${locale.name})',
+          (tester) async {
+        await pump(
+            tester,
+            UpcomingEpisodeCard(
+                row: row(from: const Duration(hours: 2)), now: now),
+            locale);
+        expect(find.text(AppStrings(locale).upcoming.startsIn(120)),
+            findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('le carrousel tient à 375 px (${locale.name})',
+          (tester) async {
+        await pump(
+            tester,
+            UpcomingCarousel(
+              now: now,
+              rows: [
+                row(id: 1, from: const Duration(hours: 3)),
+                row(id: 2, reserved: 97),
+                row(id: 3, reserved: 100, from: const Duration(days: 9)),
+              ],
+            ),
+            locale);
+        expect(find.byType(UpcomingEpisodeCard), findsWidgets);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('dernières places, et plus tard que le jour même', (tester) async {
+      await pump(tester, UpcomingEpisodeCard(row: row(reserved: 96), now: now),
+          AppLocale.fr);
+      expect(find.text('Plus que 4 places'), findsOneWidget);
+      expect(find.textContaining('Dans '), findsNothing);
+    });
+
+    test('« Dans … » : minutes, puis heures', () {
+      const fr = UpcomingCopyFr();
+      expect(fr.startsIn(45), 'Dans 45 min');
+      expect(fr.startsIn(150), 'Dans 2 h');
     });
   });
 }

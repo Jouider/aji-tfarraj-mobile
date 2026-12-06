@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:aji_tfarraj/app/design_system/colors.dart';
+import 'package:aji_tfarraj/app/design_system/motion.dart';
 import 'package:aji_tfarraj/app/design_system/shadows.dart';
 import 'package:aji_tfarraj/app/design_system/spacing.dart';
 import 'package:aji_tfarraj/app/design_system/typography.dart';
@@ -11,6 +12,7 @@ import 'package:aji_tfarraj/app/routes.dart';
 import 'package:aji_tfarraj/features/auth/data/auth_repository.dart';
 import 'package:aji_tfarraj/features/badges/domain/badge.dart';
 import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
+import 'package:aji_tfarraj/features/loyalty/presentation/widgets/loyalty_visuals.dart';
 
 /// « Ma fidélité », sur l'accueil : les points, le niveau de présence, et ce
 /// qu'il reste pour le niveau suivant. Un toucher ouvre la fidélité.
@@ -32,6 +34,11 @@ class HomeLoyaltyCard extends ConsumerWidget {
 }
 
 /// La carte elle-même, sans fournisseurs : ce que les tests affichent.
+///
+/// Noire et dorée dans les deux thèmes, comme la roue de la chance : c'est
+/// la carte « récompense » de l'accueil, elle doit se distinguer des listes.
+/// Le niveau est un anneau qui se remplit autour de la médaille, et les
+/// points comptent jusqu'à leur valeur.
 class HomeLoyaltyCardView extends ConsumerWidget {
   const HomeLoyaltyCardView({super.key, this.balance, this.badge});
 
@@ -44,14 +51,9 @@ class HomeLoyaltyCardView extends ConsumerWidget {
     final copy = s.loyaltyHome;
     final isAr = ref.watch(isRtlProvider);
     final b = badge;
-    final accent = b?.color ?? AppColors.accentInk;
+    final accent = levelAccent(b);
+    final number = NumberFormat.decimalPattern(isAr ? 'ar' : 'fr');
 
-    final pointsText = balance == null
-        ? null
-        : copy.points(
-            NumberFormat.decimalPattern(isAr ? 'ar' : 'fr').format(balance),
-            balance!,
-          );
     final String footer;
     if (b == null) {
       footer = copy.earnHint;
@@ -67,136 +69,135 @@ class HomeLoyaltyCardView extends ConsumerWidget {
       child: Semantics(
         button: true,
         hint: copy.openHint,
-        child: Material(
-          color: AppColors.backgroundLight,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => context.push(Routes.loyalty),
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-                boxShadow: AppShadows.card,
-              ),
-              child: Row(
-                children: [
-                  _Medal(emoji: b?.emoji, accent: accent),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          copy.title,
-                          style: AppTypography.caption.copyWith(
-                            color: AppColors.textMuted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: [
-                            if (pointsText != null)
-                              Text(
-                                pointsText,
-                                style: AppTypography.h3.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            if (b != null) _LevelPill(badge: b, accent: accent),
-                          ],
-                        ),
-                        if (b != null && !b.isMax) ...[
-                          const SizedBox(height: 8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: b.progress,
-                              minHeight: 6,
-                              backgroundColor: AppColors.border,
-                              valueColor: AlwaysStoppedAnimation(accent),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 6),
-                        Text(
-                          footer,
-                          style: AppTypography.labelSmall
-                              .copyWith(color: AppColors.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Icon(
-                    isAr ? Icons.chevron_left : Icons.chevron_right,
-                    color: AppColors.textMuted,
-                  ),
+        child: Pressable(
+          onTap: () => context.push(Routes.loyalty),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [
+                  AppColors.premiumSurfaceRaised,
+                  AppColors.premiumSurface,
                 ],
               ),
+              border: Border.all(color: AppColors.premiumBorder),
+              boxShadow: AppShadows.premium,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
+              children: [
+                // Une étoile en filigrane, pour que la carte ne soit pas un
+                // aplat.
+                PositionedDirectional(
+                  end: -14,
+                  bottom: -30,
+                  child: Icon(
+                    Icons.auto_awesome,
+                    size: 118,
+                    color: AppColors.accentInkOnPhoto.withValues(alpha: 0.07),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Row(
+                    children: [
+                      LevelRing(badge: b, accent: accent, size: 64),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    copy.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.caption.copyWith(
+                                      color: AppColors.accentInkOnPhoto,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                if (b != null) ...[
+                                  const SizedBox(width: 8),
+                                  LevelPill(badge: b, accent: accent),
+                                ],
+                              ],
+                            ),
+                            if (balance != null) ...[
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: CountUpText(
+                                  value: balance!,
+                                  format: (v) => copy.points(
+                                      ltrNumber(number.format(v), rtl: isAr),
+                                      v),
+                                  style: AppTypography.h2.copyWith(
+                                    color: AppColors.inkOnPhoto,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.1,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (b != null && !b.isMax) ...[
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: b.progress,
+                                  minHeight: 6,
+                                  backgroundColor:
+                                      Colors.white.withValues(alpha: 0.12),
+                                  valueColor: AlwaysStoppedAnimation(accent),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 6),
+                            Text(
+                              footer,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: AppColors.inkOnPhotoMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.08),
+                          border: Border.all(color: AppColors.premiumBorder),
+                        ),
+                        child: Icon(
+                          // Se retourne tout seul en arabe : ne pas choisir la
+                          // flèche selon la langue (elle pointait à l'envers).
+                          Icons.chevron_right,
+                          size: 20,
+                          color: AppColors.accentInkOnPhoto,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _LevelPill extends ConsumerWidget {
-  const _LevelPill({required this.badge, required this.accent});
-  final LevelBadge badge;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isAr = ref.watch(isRtlProvider);
-    final label = badge.localizedLabel(isAr);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withValues(alpha: 0.45)),
-      ),
-      child: Text(
-        label.isNotEmpty
-            ? label
-            : ref.watch(stringsProvider).badgeLevelShort(badge.level),
-        style: AppTypography.labelSmall.copyWith(
-          color: accent,
-          fontWeight: FontWeight.w700,
-          fontSize: 11,
-        ),
-      ),
-    );
-  }
-}
-
-class _Medal extends StatelessWidget {
-  const _Medal({required this.emoji, required this.accent});
-  final String? emoji;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: accent.withValues(alpha: 0.14),
-        border: Border.all(color: accent.withValues(alpha: 0.5), width: 1.5),
-      ),
-      child: emoji != null && emoji!.isNotEmpty
-          ? Text(emoji!, style: const TextStyle(fontSize: 22))
-          : Icon(Icons.star_rounded, color: accent, size: 26),
     );
   }
 }

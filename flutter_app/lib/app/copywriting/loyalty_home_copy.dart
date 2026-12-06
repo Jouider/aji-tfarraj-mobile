@@ -11,6 +11,15 @@ abstract class LoyaltyHomeCopy {
 
   /// Pour les lecteurs d'écran : la carte entière ouvre la fidélité.
   String get openHint;
+
+  /// En haut de l'écran Fidélité, au-dessus du solde.
+  String get myPoints;
+
+  /// Le mot sous le nombre : « points », « point ».
+  String pointsUnit(int n);
+
+  /// Le titre au-dessus de la roue et des vidéos.
+  String get earnMoreTitle;
 }
 
 class LoyaltyHomeCopyFr implements LoyaltyHomeCopy {
@@ -25,6 +34,12 @@ class LoyaltyHomeCopyFr implements LoyaltyHomeCopy {
   String get earnHint => 'Des points à chaque tournage où tu viens.';
   @override
   String get openHint => 'Voir mes points et mes récompenses';
+  @override
+  String get myPoints => 'Mes points';
+  @override
+  String pointsUnit(int n) => n == 1 || n == -1 ? 'point' : 'points';
+  @override
+  String get earnMoreTitle => 'Gagne plus de points';
 }
 
 class LoyaltyHomeCopyAr implements LoyaltyHomeCopy {
@@ -38,4 +53,10 @@ class LoyaltyHomeCopyAr implements LoyaltyHomeCopy {
   String get earnHint => 'نقط فكل تصوير كتحضر فيه.';
   @override
   String get openHint => 'شوف النقط والهدايا ديالي';
+  @override
+  String get myPoints => 'النقط ديالي';
+  @override
+  String pointsUnit(int n) => 'نقطة';
+  @override
+  String get earnMoreTitle => 'جمع نقط كثر';
 }
