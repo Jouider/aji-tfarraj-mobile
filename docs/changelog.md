@@ -4,6 +4,22 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
+## Prochaine version — à publier
+
+- **Accueil plus vivant** : « Prochaines émissions » devient un carrousel
+  d'affiches qu'on fait défiler (date en page de calendrier, « Dans 2 h »
+  le jour même, places restantes, jauge de remplissage, bouton pour
+  réserver ou « M'alerter » quand c'est complet).
+- **« Ma fidélité » sur l'accueil** refaite : carte noire et or, la médaille
+  dans un anneau qui se remplit vers le niveau suivant, les points qui
+  comptent jusqu'à leur valeur.
+- **Écran Fidélité** : un seul bloc en tête (le solde en grand + le niveau
+  de présence et ce qu'il reste), « Gagne plus de points » au-dessus de la
+  roue et de la vidéo, historique avec une icône par type de mouvement et le
+  montant en pastille verte / rouge, dates en arabe en arabe.
+- **Corrigé en arabe** : un solde négatif s'affichait « 140- », et la
+  flèche de la carte fidélité pointait à l'envers.
+
 ## 1.1.32 (69) — à publier
 
 - **Casting refait** : l'écran des castings et la fiche d'un casting sont

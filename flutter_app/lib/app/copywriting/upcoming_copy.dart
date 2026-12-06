@@ -17,6 +17,9 @@ abstract class UpcomingCopy {
   String lastSeats(int n);
   String get full;
 
+  /// Le jour même, sur la carte de l'accueil : « Dans 2 h », « Dans 35 min ».
+  String startsIn(int minutes);
+
   /// Le bouton sur un tournage complet, et son état une fois activé.
   String get alertMe;
   String get alertOn;
@@ -54,6 +57,12 @@ class UpcomingCopyFr implements UpcomingCopy {
   String lastSeats(int n) => n == 1 ? 'Plus qu\'1 place' : 'Plus que $n places';
   @override
   String get full => 'Complet';
+  @override
+  String startsIn(int minutes) {
+    if (minutes < 60) return 'Dans ${minutes < 1 ? 1 : minutes} min';
+    return 'Dans ${minutes ~/ 60} h';
+  }
+
   @override
   String get alertMe => 'M\'alerter';
   @override
@@ -94,6 +103,18 @@ class UpcomingCopyAr implements UpcomingCopy {
       n == 1 ? 'بقات غير بلاصة وحدة' : 'بقاو غير $n بلايص';
   @override
   String get full => 'عامر';
+  @override
+  String startsIn(int minutes) {
+    if (minutes < 60) {
+      final m = minutes < 1 ? 1 : minutes;
+      return 'بعد $m دقيقة';
+    }
+    final h = minutes ~/ 60;
+    if (h == 1) return 'بعد ساعة';
+    if (h == 2) return 'بعد ساعتين';
+    return 'بعد $h سوايع';
+  }
+
   @override
   String get alertMe => 'نبّهني';
   @override

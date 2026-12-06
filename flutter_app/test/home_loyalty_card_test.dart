@@ -61,7 +61,8 @@ Future<void> _pump(
       ),
     ),
   ));
-  await tester.pump();
+  // Les points comptent jusqu'à leur valeur : on attend la fin.
+  await tester.pumpAndSettle();
 }
 
 void main() {

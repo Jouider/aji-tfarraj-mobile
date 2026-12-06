@@ -12,7 +12,6 @@ import 'package:aji_tfarraj/features/reservations/presentation/attendance_widget
 import 'package:aji_tfarraj/features/loyalty/data/loyalty_repository.dart';
 import 'package:aji_tfarraj/features/loyalty/domain/points_summary.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/points_total_card.dart';
-import 'package:aji_tfarraj/features/badges/presentation/level_badge_card.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/points_history_list.dart';
 import 'package:aji_tfarraj/features/loyalty/presentation/widgets/watch_for_points_card.dart';
 import 'package:aji_tfarraj/features/ads/data/ads_service.dart';
@@ -24,6 +23,7 @@ import 'package:aji_tfarraj/features/rewards/presentation/widgets/reward_api_car
 import 'package:aji_tfarraj/features/referral/data/referral_repository.dart';
 import 'package:aji_tfarraj/features/tutorials/domain/tutorial.dart';
 import 'package:aji_tfarraj/features/tutorials/presentation/tutorial_widgets.dart';
+import 'package:aji_tfarraj/features/wheel/data/wheel_repository.dart';
 import 'package:aji_tfarraj/features/wheel/presentation/wheel_entry_card.dart';
 
 /// Main loyalty / fidelity screen
@@ -78,6 +78,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
     final attendance =
         ref.watch(loginAuthStateProvider).user?.badges?.attendance;
     final locale = ref.watch(localeProvider);
+    final wheelOpen = ref.watch(wheelProvider).valueOrNull?.playable ?? false;
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -91,24 +92,28 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
           // La première fois : comment les points se gagnent et s'échangent.
           const TutorialOfferBanner(topic: TutorialTopic.rewards),
 
-          // ── Points total card ──
-          PointsTotalCard(
+          // ── Le solde et le niveau de présence, d'un seul bloc ──
+          PointsHeroCard(
             balance: summary.balance,
             subtitle: strings.pointsSubtitle,
+            badge: attendance,
           ),
           const SizedBox(height: AppSpacing.lg),
-
-          // Le niveau de présence, juste sous les points : c'est ici qu'on
-          // vient voir où on en est.
-          if (attendance != null) ...[
-            LevelBadgeCard(badge: attendance, isCp: false),
-            const SizedBox(height: AppSpacing.lg),
-          ],
           // Ce que chaque présence rapporte en plus — et la priorité réduite
           // après deux absences, quand c'est le cas.
           const ReliabilityBanner(
             margin: EdgeInsets.only(bottom: AppSpacing.lg),
           ),
+
+          // Ce qui rapporte des points tout de suite — titré seulement quand
+          // il y a quelque chose dessous.
+          if (wheelOpen || summary.adReward.canWatch)
+            _SectionHeader(
+              title: strings.loyaltyHome.earnMoreTitle,
+              icon: Icons.bolt_rounded,
+            ),
+          if (wheelOpen || summary.adReward.canWatch)
+            const SizedBox(height: AppSpacing.sm),
 
           // La roue de la chance, quand elle est ouverte.
           const WheelEntryCard(
@@ -131,6 +136,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
           // ── History section ──
           _SectionHeader(
             title: strings.history,
+            icon: Icons.history_rounded,
             trailing: summary.history.length > 5 && !_showFullHistory
                 ? TextButton(
                     onPressed: () => setState(() => _showFullHistory = true),
@@ -156,6 +162,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
               entries: summary.history,
               isPreview: !_showFullHistory,
               labelForType: (type) => _labelForType(type, locale),
+              localeTag: locale == AppLocale.fr ? 'fr' : 'ar',
               seeAllLabel: strings.seeAll,
               onSeeAll: () => setState(() => _showFullHistory = true),
             ),
@@ -168,6 +175,7 @@ class _LoyaltyScreenState extends ConsumerState<LoyaltyScreen> {
           // ── Rewards section ──
           _SectionHeader(
             title: strings.rewards,
+            icon: Icons.card_giftcard_rounded,
             trailing: TextButton(
               onPressed: () => context.push(Routes.rewards),
               child: Text(
@@ -400,16 +408,28 @@ class _ReferralSummaryCard extends StatelessWidget {
 /// Small section header with optional trailing widget
 class _SectionHeader extends StatelessWidget {
   final String title;
+  final IconData? icon;
   final Widget? trailing;
 
-  const _SectionHeader({required this.title, this.trailing});
+  const _SectionHeader({required this.title, this.icon, this.trailing});
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: AppTypography.h4),
+        if (icon != null) ...[
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, size: 17, color: AppColors.accentInk),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(child: Text(title, style: AppTypography.h4)),
         if (trailing != null) trailing!,
       ],
     );

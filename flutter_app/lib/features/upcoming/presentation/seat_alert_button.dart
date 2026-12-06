@@ -12,10 +12,15 @@ class SeatAlertButton extends ConsumerStatefulWidget {
     super.key,
     required this.episodeId,
     this.showId,
+    this.onPhoto = false,
   });
 
   final int episodeId;
   final int? showId;
+
+  /// Posé sur une affiche (la carte de l'accueil) : verre sombre et encre
+  /// dorée, dans les deux thèmes — l'encre du thème clair s'y noierait.
+  final bool onPhoto;
 
   @override
   ConsumerState<SeatAlertButton> createState() => _SeatAlertButtonState();
@@ -54,7 +59,10 @@ class _SeatAlertButtonState extends ConsumerState<SeatAlertButton> {
   Widget build(BuildContext context) {
     final copy = ref.watch(stringsProvider).upcoming;
     final on = ref.watch(seatAlertsProvider).contains(widget.episodeId);
-    final fg = on ? AppColors.onPrimary : AppColors.accentInk;
+    final photo = widget.onPhoto;
+    final fg = on
+        ? AppColors.onPrimary
+        : (photo ? AppColors.accentInkOnPhoto : AppColors.accentInk);
 
     // Borné ici même : posé dans une colonne sans largeur (la fiche de
     // l'émission), le texte doit quand même pouvoir passer à la ligne.
@@ -67,7 +75,9 @@ class _SeatAlertButtonState extends ConsumerState<SeatAlertButton> {
         child: Material(
           color: on
               ? AppColors.primaryAction
-              : AppColors.secondary.withValues(alpha: 0.12),
+              : (photo
+                  ? AppColors.glassOnPhotoSolid
+                  : AppColors.secondary.withValues(alpha: 0.12)),
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
@@ -79,7 +89,10 @@ class _SeatAlertButtonState extends ConsumerState<SeatAlertButton> {
                 border: on
                     ? null
                     : Border.all(
-                        color: AppColors.secondary.withValues(alpha: 0.3)),
+                        color: AppColors.secondary.withValues(
+                          alpha: photo ? 0.55 : 0.3,
+                        ),
+                      ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -88,8 +101,10 @@ class _SeatAlertButtonState extends ConsumerState<SeatAlertButton> {
                     SizedBox(
                       width: 14,
                       height: 14,
-                      child:
-                          CircularProgressIndicator(strokeWidth: 2, color: fg),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: fg,
+                      ),
                     )
                   else
                     Icon(

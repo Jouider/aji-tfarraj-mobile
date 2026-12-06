@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:aji_tfarraj/app/design_system/spacing.dart';
 import 'package:aji_tfarraj/features/shows/domain/show.dart';
 import 'package:aji_tfarraj/features/upcoming/domain/upcoming_episode.dart';
-import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_episode_tile.dart';
+import 'package:aji_tfarraj/features/upcoming/presentation/upcoming_episode_card.dart';
 
 /// Combien de tournages l'accueil montre avant « Tout voir ».
 const int kHomeUpcomingCount = 4;
@@ -13,26 +12,13 @@ const int kHomeUpcomingCount = 4;
 List<UpcomingEpisode> homeUpcomingRows(List<Show> shows, DateTime now) =>
     buildUpcomingEpisodes(shows, now).take(kHomeUpcomingCount).toList();
 
-/// La liste sous le titre « Prochaines émissions » de l'accueil.
+/// Sous le titre « Prochaines émissions » de l'accueil : le carrousel des
+/// prochains tournages, en affiches.
 class UpcomingHomeList extends StatelessWidget {
   const UpcomingHomeList({super.key, required this.rows});
 
   final List<UpcomingEpisode> rows;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final r in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: UpcomingEpisodeTile(row: r, showDay: true),
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => UpcomingCarousel(rows: rows);
 }
