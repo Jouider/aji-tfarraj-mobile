@@ -4,8 +4,24 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
-## Prochaine version — à publier
+## 1.1.33 (70) — à publier
 
+- **Espace chargé public refait** (il faut le serveur à jour : fait,
+  backend #597) :
+  - Nouvel onglet **Classement** : podium et liste des chargés publics par
+    personnes venues (ce mois, 7 jours, 30 jours, depuis le début, ou par
+    émission), carte « Ma place », bandeau « À gagner » quand une
+    récompense est écrite dans les réglages. Jamais l'argent des autres,
+    jamais Public Media.
+  - **Historique de l'argent** : toutes les lignes, avec recherche et
+    filtres ; quand un soir est repris pour un autre chargé public, le gain
+    reste et la retenue apparaît en rouge avec sa raison (« Pourquoi ? »,
+    « Écris-nous »). Une notification FR/AR pour chaque retenue ou argent
+    rendu, qui ouvre l'onglet Gains.
+  - Accueil de l'espace plus vivant : solde animé, « Ma place ce mois-ci »,
+    les 3 derniers mouvements.
+  - Public Media : ses chiffres ne sont visibles que des 4 super admins
+    (Finances aussi) ; le compte lui-même voit « Cet espace est privé ».
 - **Accueil plus vivant** : « Prochaines émissions » devient un carrousel
   d'affiches qu'on fait défiler (date en page de calendrier, « Dans 2 h »
   le jour même, places restantes, jauge de remplissage, bouton pour
@@ -20,7 +36,7 @@ langue).
 - **Corrigé en arabe** : un solde négatif s'affichait « 140- », et la
   flèche de la carte fidélité pointait à l'envers.
 
-## 1.1.32 (69) — à publier
+## 1.1.32 (69) — construite le 5 décembre 2026 (TestFlight)
 
 - **Casting refait** : l'écran des castings et la fiche d'un casting sont
   plus vivants et plus clairs (grandes affiches, date limite bien visible,
