@@ -23,25 +23,64 @@ import 'package:aji_tfarraj/features/charge_public/presentation/wafacash_news.da
 import 'package:aji_tfarraj/features/charge_public/presentation/wafacash_section.dart';
 import 'package:aji_tfarraj/features/charge_public/presentation/cp_mode_provider.dart';
 import 'package:aji_tfarraj/features/charge_public/presentation/cp_share_screen.dart';
+import 'package:aji_tfarraj/features/charge_public/presentation/cp_history_screen.dart';
+import 'package:aji_tfarraj/features/charge_public/presentation/cp_ranking_tab.dart';
+import 'package:aji_tfarraj/app/network/api_client.dart' show ApiException;
 import 'package:aji_tfarraj/features/tutorials/domain/tutorial.dart';
 import 'package:aji_tfarraj/features/tutorials/presentation/tutorial_widgets.dart';
 
 /// "Mode Chargé Public" — a dedicated space with its own bottom nav
-/// (Accueil / Partager / Invités / Gains). Entered from Profile; leave via the
-/// header. Fully localized FR + AR (RTL handled by the app's Directionality).
+/// (Accueil / Partager / Classement / Invités / Gains). Entered from Profile;
+/// leave via the header. Fully localized FR + AR (RTL handled by the app's
+/// Directionality).
 class ChargePublicShell extends ConsumerStatefulWidget {
   const ChargePublicShell({super.key, this.initialTab});
 
-  /// `gains` ouvre directement l'onglet des gains — là où un push Wafacash
-  /// doit mener. Tout autre valeur, ou rien, ouvre l'accueil.
+  /// `gains` ouvre directement l'onglet des gains — là où un push Wafacash ou
+  /// une retenue doit mener ; `ranking` le classement, `guests` les invités.
+  /// Tout autre valeur, ou rien, ouvre l'accueil.
   final String? initialTab;
+
+  static const tabHome = 0;
+  static const tabShare = 1;
+  static const tabRanking = 2;
+  static const tabGuests = 3;
+  static const tabEarnings = 4;
+
+  static int indexFor(String? tab) => switch (tab) {
+        'gains' => tabEarnings,
+        'ranking' => tabRanking,
+        'guests' => tabGuests,
+        'share' => tabShare,
+        _ => tabHome,
+      };
 
   @override
   ConsumerState<ChargePublicShell> createState() => _ChargePublicShellState();
 }
 
 class _ChargePublicShellState extends ConsumerState<ChargePublicShell> {
-  late int _index = widget.initialTab == 'gains' ? 3 : 0;
+  late int _index = ChargePublicShell.indexFor(widget.initialTab);
+
+  @override
+  void didUpdateWidget(covariant ChargePublicShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Un push reçu pendant qu'on est déjà dans l'espace : il ouvre son onglet.
+    if (widget.initialTab != oldWidget.initialTab &&
+        widget.initialTab != null) {
+      _index = ChargePublicShell.indexFor(widget.initialTab);
+    }
+  }
+
+  void _go(int index) => setState(() => _index = index);
+
+  Future<void> _refreshAll() async {
+    ref.invalidate(cpDashboardProvider);
+    // Les retraits aussi : un code peut être arrivé entre-temps.
+    ref.invalidate(wafacashProvider);
+    ref.invalidate(cpRecentMovesProvider);
+    ref.invalidate(cpMyRankProvider);
+  }
 
   void _exitToPublicMode() {
     ref.read(cpModeProvider.notifier).setEnabled(false);
@@ -52,9 +91,24 @@ class _ChargePublicShellState extends ConsumerState<ChargePublicShell> {
   Widget build(BuildContext context) {
     final user = ref.watch(loginAuthStateProvider).user;
     final dashAsync = ref.watch(cpDashboardProvider);
-    final cp = ref.watch(stringsProvider).cp;
+    final strings = ref.watch(stringsProvider);
+    final cp = strings.cp;
+    final ranking = strings.cpRanking;
 
-    final titles = [cp.tabHome, cp.tabShare, cp.tabGuests, cp.tabEarnings];
+    final titles = [
+      cp.tabHome,
+      cp.tabShare,
+      ranking.tabTitle,
+      cp.tabGuests,
+      cp.tabEarnings,
+    ];
+
+    // Public Media : ses chiffres ne se montrent qu'aux super admins, dans
+    // l'administration — jamais dans l'app, même à son propre compte.
+    final isPrivate = switch (dashAsync.error) {
+      ApiException(code: 'public_media_private') => true,
+      _ => false,
+    };
 
     return Scaffold(
       backgroundColor: AppColors.backgroundWhite,
@@ -103,39 +157,52 @@ class _ChargePublicShellState extends ConsumerState<ChargePublicShell> {
           ),
         ],
       ),
-      body: _index == 1
-          // Partager tab has its own data source — independent of the dashboard.
-          ? const CpShareTab()
-          : dashAsync.when(
-              loading: () => const _CpSkeleton(),
-              error: (e, _) => ErrorState(
-                message: e.toString(),
-                retryText: cp.retry,
-                onRetry: () => ref.invalidate(cpDashboardProvider),
+      body: isPrivate
+          ? Center(
+              child: EmptyState(
+                icon: Icons.lock_outline,
+                title: ranking.privateTitle,
+                description: ranking.privateBody,
               ),
-              data: (dash) => RefreshIndicator(
-                color: AppColors.accentInk,
-                onRefresh: () async {
-                  ref.invalidate(cpDashboardProvider);
-                  // Les retraits aussi : un code peut être arrivé entre-temps.
-                  ref.invalidate(wafacashProvider);
-                },
-                child: switch (_index) {
-                  0 => _AccueilTab(
-                      dash: dash,
-                      cp: cp,
-                      firstTime: ref.watch(stringsProvider).tutorialCpFirstTime,
-                      userName: _firstName(user, cp),
-                      cpBadge: user?.badges?.chargePublic,
-                      onSeeGuests: () => setState(() => _index = 2)),
-                  2 => _InvitesTab(dash: dash, cp: cp),
-                  _ => _GainsTab(dash: dash, cp: cp),
-                },
-              ),
-            ),
+            )
+          : switch (_index) {
+              // Partager and Classement have their own data source —
+              // independent of the dashboard.
+              ChargePublicShell.tabShare => const CpShareTab(),
+              ChargePublicShell.tabRanking => CpRankingTab(
+                  onShare: () => _go(ChargePublicShell.tabShare)),
+              _ => dashAsync.when(
+                  loading: () => const _CpSkeleton(),
+                  error: (e, _) => ErrorState(
+                    message: e is ApiException ? e.message : e.toString(),
+                    retryText: cp.retry,
+                    onRetry: () => ref.invalidate(cpDashboardProvider),
+                  ),
+                  data: (dash) => RefreshIndicator(
+                    color: AppColors.accentInk,
+                    onRefresh: _refreshAll,
+                    child: switch (_index) {
+                      ChargePublicShell.tabHome => _AccueilTab(
+                          dash: dash,
+                          cp: cp,
+                          firstTime: strings.tutorialCpFirstTime,
+                          userName: _firstName(user, cp),
+                          cpBadge: user?.badges?.chargePublic,
+                          onSeeGuests: () =>
+                              _go(ChargePublicShell.tabGuests),
+                          onSeeRanking: () =>
+                              _go(ChargePublicShell.tabRanking),
+                          onShare: () => _go(ChargePublicShell.tabShare)),
+                      ChargePublicShell.tabGuests =>
+                        _InvitesTab(dash: dash, cp: cp),
+                      _ => _GainsTab(dash: dash, cp: cp),
+                    },
+                  ),
+                ),
+            },
       bottomNavigationBar: GlassNavBar(
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: _go,
         items: [
           GlassNavItem(
               icon: Icons.home_outlined,
@@ -145,6 +212,10 @@ class _ChargePublicShellState extends ConsumerState<ChargePublicShell> {
               icon: Icons.share_outlined,
               activeIcon: Icons.share,
               label: cp.navShare),
+          GlassNavItem(
+              icon: Icons.emoji_events_outlined,
+              activeIcon: Icons.emoji_events,
+              label: ranking.navLabel),
           GlassNavItem(
               icon: Icons.people_outline,
               activeIcon: Icons.people,
@@ -160,8 +231,8 @@ class _ChargePublicShellState extends ConsumerState<ChargePublicShell> {
 
   /// Le clip qui parle de l'onglet ouvert ; l'accueil ouvre sur « Partager ».
   static TutorialTopic _topicFor(int index) => switch (index) {
-        2 => TutorialTopic.cpGuests,
-        3 => TutorialTopic.cpEarnings,
+        ChargePublicShell.tabGuests => TutorialTopic.cpGuests,
+        ChargePublicShell.tabEarnings => TutorialTopic.cpEarnings,
         _ => TutorialTopic.cpShare,
       };
 
@@ -216,6 +287,8 @@ class _AccueilTab extends StatelessWidget {
   final String userName;
   final LevelBadge? cpBadge;
   final VoidCallback onSeeGuests;
+  final VoidCallback onSeeRanking;
+  final VoidCallback onShare;
   final String firstTime;
 
   const _AccueilTab({
@@ -224,6 +297,8 @@ class _AccueilTab extends StatelessWidget {
     required this.userName,
     required this.cpBadge,
     required this.onSeeGuests,
+    required this.onSeeRanking,
+    required this.onShare,
     required this.firstTime,
   });
 
@@ -260,13 +335,19 @@ class _AccueilTab extends StatelessWidget {
           LevelBadgeCard(badge: cpBadge!, isCp: true),
           const SizedBox(height: AppSpacing.lg),
         ],
-        _BalanceCard(stats: s, cp: cp),
+        _BalanceCard(stats: s, cp: cp, animate: true),
         const SizedBox(height: AppSpacing.lg),
+        // Sa place ce mois-ci : de quoi viser plus haut.
+        CpRankHomeCard(onTap: onSeeRanking),
         _KpiGrid(stats: s, cp: cp),
         if (s.attendanceRate != null) ...[
           const SizedBox(height: AppSpacing.sm),
           _AttendanceLine(stats: s, cp: cp),
         ],
+        const SizedBox(height: AppSpacing.lg),
+        _ShareCta(cp: cp, onTap: onShare),
+        // Ce qui a bougé dans son argent, avec la raison d'un tap.
+        const CpRecentMoves(limit: 3),
         if (dash.byShow.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
           _SectionHeader(title: cp.earningsByShow),
@@ -303,7 +384,11 @@ class _AccueilTab extends StatelessWidget {
 class _BalanceCard extends StatelessWidget {
   final CpStats stats;
   final ChargePublicCopy cp;
-  const _BalanceCard({required this.stats, required this.cp});
+
+  /// Le solde monte jusqu'à sa valeur à l'ouverture (accueil).
+  final bool animate;
+  const _BalanceCard(
+      {required this.stats, required this.cp, this.animate = false});
 
   @override
   Widget build(BuildContext context) {
@@ -339,9 +424,16 @@ class _BalanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(cp.money(stats.unpaidBalance),
-              style: AppTypography.h1
-                  .copyWith(color: onCard, fontWeight: FontWeight.w800)),
+          TweenAnimationBuilder<double>(
+            tween: Tween(
+                begin: animate ? 0 : stats.unpaidBalance.toDouble(),
+                end: stats.unpaidBalance.toDouble()),
+            duration: Duration(milliseconds: animate ? 900 : 1),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, __) => Text(cp.money(v.round()),
+                style: AppTypography.h1
+                    .copyWith(color: onCard, fontWeight: FontWeight.w800)),
+          ),
           // Négatif : une sortie notée après un retrait déjà payé. Les gains
           // suivants le rattrapent.
           if (stats.unpaidBalance < 0) ...[
@@ -548,6 +640,61 @@ class _KpiTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Le geste qui fait monter au classement : partager une émission.
+class _ShareCta extends StatelessWidget {
+  final ChargePublicCopy cp;
+  final VoidCallback onTap;
+  const _ShareCta({required this.cp, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.secondary.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.secondary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.campaign_rounded,
+                    color: Colors.white, size: 22),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(cp.shareHeader,
+                    style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  gradient: AppColors.actionGradient,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(cp.shareBtn,
+                    style: AppTypography.labelSmall.copyWith(
+                        color: Colors.white, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -976,12 +1123,24 @@ class _GainsTab extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           ...dash.byShow.map((r) => _ShowRow(row: r, cp: cp)),
         ],
-        if (dash.payments.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xl),
-          _SectionHeader(title: cp.paymentHistory),
-          const SizedBox(height: AppSpacing.sm),
-          ...dash.payments.map((p) => _PaymentRow(payment: p, cp: cp)),
-        ],
+        // L'historique de son argent : gains, retraits et retenues, chacune
+        // avec sa raison. Les paiements seuls tant que le serveur ne l'a pas.
+        const CpRecentMoves(limit: 5),
+        Consumer(builder: (context, ref, __) {
+          final history = ref.watch(cpRecentMovesProvider);
+          if (!history.hasError || dash.payments.isEmpty) {
+            return const SizedBox.shrink();
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: AppSpacing.xl),
+              _SectionHeader(title: cp.paymentHistory),
+              const SizedBox(height: AppSpacing.sm),
+              ...dash.payments.map((p) => _PaymentRow(payment: p, cp: cp)),
+            ],
+          );
+        }),
         if (dash.isPartial) ...[
           const SizedBox(height: AppSpacing.xl),
           _PartialBanner(cp: cp),

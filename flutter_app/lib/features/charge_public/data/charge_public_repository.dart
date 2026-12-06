@@ -4,6 +4,8 @@ import 'package:aji_tfarraj/app/config/app_config.dart';
 import 'package:aji_tfarraj/app/network/api_client.dart';
 import 'package:aji_tfarraj/features/charge_public/domain/wafacash.dart';
 import 'package:aji_tfarraj/features/charge_public/domain/cp_dashboard.dart';
+import 'package:aji_tfarraj/features/charge_public/domain/cp_history.dart';
+import 'package:aji_tfarraj/features/charge_public/domain/cp_ranking.dart';
 
 class ChargePublicRepository {
   final ApiClient _apiClient;
@@ -35,6 +37,54 @@ class ChargePublicRepository {
     try {
       final response = await _apiClient.get(AppConfig.myReferrals);
       return CpDashboard.fromReferralStats(_asMap(response.data));
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Une page de l'historique de son argent.
+  Future<CpHistoryPage> fetchHistory({
+    CpHistoryGroup group = CpHistoryGroup.all,
+    CpHistoryPeriod period = CpHistoryPeriod.all,
+    String? query,
+    int page = 1,
+    int perPage = 20,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        AppConfig.chargePublicHistory,
+        queryParameters: {
+          if (group.api != null) 'group': group.api,
+          if (period.api != null) 'period': period.api,
+          if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+          'page': page,
+          'per_page': perPage,
+        },
+      );
+      return CpHistoryPage.fromJson(_asMap(response.data));
+    } on DioException catch (e) {
+      throw ApiException.fromDioError(e);
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Le classement des chargés publics sur la période (et l'émission).
+  Future<CpRanking> fetchRanking({
+    CpRankingPeriod period = CpRankingPeriod.month,
+    int? showId,
+  }) async {
+    try {
+      final response = await _apiClient.get(
+        AppConfig.chargePublicRanking,
+        queryParameters: {
+          'period': period.api,
+          if (showId != null) 'show_id': showId,
+        },
+      );
+      return CpRanking.fromJson(_asMap(response.data));
     } on DioException catch (e) {
       throw ApiException.fromDioError(e);
     } catch (e) {
@@ -126,4 +176,22 @@ final chargePublicRepositoryProvider = Provider<ChargePublicRepository>((ref) {
 /// The current charge-public's dashboard data.
 final cpDashboardProvider = FutureProvider<CpDashboard>((ref) async {
   return ref.watch(chargePublicRepositoryProvider).fetchDashboard();
+});
+
+/// Le classement, par période et par émission (null : toutes).
+final cpRankingProvider = FutureProvider.autoDispose
+    .family<CpRanking, (CpRankingPeriod, int?)>((ref, query) {
+  return ref
+      .watch(chargePublicRepositoryProvider)
+      .fetchRanking(period: query.$1, showId: query.$2);
+});
+
+/// Sa place ce mois-ci, pour la carte de l'accueil.
+final cpMyRankProvider = FutureProvider.autoDispose<CpRanking>((ref) {
+  return ref.watch(cpRankingProvider((CpRankingPeriod.month, null)).future);
+});
+
+/// Les dernières lignes de l'historique, pour l'accueil.
+final cpRecentMovesProvider = FutureProvider.autoDispose<CpHistoryPage>((ref) {
+  return ref.watch(chargePublicRepositoryProvider).fetchHistory(perPage: 5);
 });

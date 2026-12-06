@@ -12,6 +12,7 @@ import 'package:aji_tfarraj/app/copywriting/ticket_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/reservation_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/wafacash_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/staff_pay_copy.dart';
+import 'package:aji_tfarraj/app/copywriting/cp_space_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/expenses_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/campaigns_copy.dart';
 import 'package:aji_tfarraj/app/copywriting/account_deletion_copy.dart';
@@ -1750,6 +1751,16 @@ class AppStrings {
   // ============================================
   ChargePublicCopy get cp =>
       locale == AppLocale.fr ? CopyFr.chargePublic : CopyAr.chargePublic;
+
+  /// Le classement des chargés publics.
+  CpRankingCopy get cpRanking => locale == AppLocale.fr
+      ? const CpRankingCopyFr()
+      : const CpRankingCopyAr();
+
+  /// L'historique de son argent, avec la raison de chaque retenue.
+  CpHistoryCopy get cpHistory => locale == AppLocale.fr
+      ? const CpHistoryCopyFr()
+      : const CpHistoryCopyAr();
 
   // ============================================
   // Badges & levels (gamification)
