@@ -72,6 +72,12 @@ class AppConfig {
   // Charge public ("Mode Chargé Public") dashboard — CP-only
   static const String chargePublicDashboard = '/api/me/charge-public/dashboard';
 
+  /// Chaque mouvement de l'argent du chargé public, avec sa raison (paginé).
+  static const String chargePublicHistory = '/api/me/charge-public/history';
+
+  /// Le classement des chargés publics : rang et personnes venues.
+  static const String chargePublicRanking = '/api/me/charge-public/ranking';
+
   /// Retraits Wafacash du chargé public.
   static const String wafacash = '/api/me/wafacash';
   static const String wafacashIdentity = '/api/me/wafacash/identity';
