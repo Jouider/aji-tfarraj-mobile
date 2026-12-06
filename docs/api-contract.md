@@ -202,9 +202,25 @@ GET /api/auth/me
   "email": "ahmed@example.com",
   "email_verified_at": null,
   "created_at": "2026-01-30T10:00:00.000000Z",
-  "updated_at": "2026-01-30T10:00:00.000000Z"
+  "updated_at": "2026-01-30T10:00:00.000000Z",
+  "reliability": {
+    "priority_reduced": false,
+    "absences": 1,
+    "absences_limit": 2,
+    "presence_bonus": 10
+  }
 }
 ```
+
+`reliability` — the attendance rule as it applies to them: `presence_bonus`
+points are added (ledger type `presence_bonus`, its own line next to
+`attendance`) every time they are scanned at the door. After
+`absences_limit` absences (approved, never came, recording not cancelled)
+their pending requests come after the others' (`priority_reduced`). Only
+absences of the last 90 days and since their last presence count: coming
+again gives the priority back at once. Cancelling in the app (« Je ne viens
+plus ») is never an absence.
+
 
 **Error Response** `401 Unauthorized`
 
@@ -653,6 +669,13 @@ door.
 - The ticket stops opening the door and leaves `GET /api/me/ticket`.
 - `follow_up_status` becomes `cancelled` and a line is added to the staff
   notes; staff get a « Place confirmée libérée » notification.
+- The seat is offered at once, by push (`kind: waitlist_seat_offered`), to the
+  next person on that recording's waiting list (« sûr » before « pas sûr »,
+  a reduced priority last, then first on the list first). That reservation
+  then reads `attendance.seat_offered: true` and can answer « Je viens »
+  (see below). The staff notification names who it was offered to.
+
+This is the app's « Je ne viens plus ».
 
 **Path Parameters**
 
@@ -693,6 +716,84 @@ door.
   "code": "RECORDING_STARTED"
 }
 ```
+
+### Confirm Attendance (« Je viens »)
+
+The day before the recording (from midnight, Casablanca time) and on the day,
+an approved member says they are still coming. On the waiting list, the same
+answer takes a seat that was offered to them (or, on the day, says they can
+come if one frees up). « Je ne viens plus » is `POST /cancel`.
+
+```
+POST /api/reservations/{id}/confirm
+```
+
+🔒 **Requires Authentication** · ⚠️ User must own this reservation.
+
+- **Approved:** sets `attendance.confirmed_at` (once: saying it twice changes
+  nothing). The staff call list counts it as confirmed (`follow_up_status`
+  `confirmed` unless the team already set something else) and a line is
+  added to the staff notes.
+- **Waiting list** (`waitlist: "waiting"`, a seat offered or the day itself):
+  the reservation becomes `waitlist: "coming"` and the team is notified
+  (« Vient (liste d'attente) »). **It is not approved by this call**: the
+  final approval stays with the team.
+
+**Success Response** `200 OK`: the reservation, as `GET /api/reservations/{id}`.
+
+**Error Responses** `422 Unprocessable Entity`
+
+| `code` | When |
+|--------|------|
+| `CONFIRMATION_NOT_OPEN` | Approved, but before the day before |
+| `RECORDING_STARTED` | The recording has started |
+| `RESERVATION_NOT_CONFIRMABLE` | Any other status, or the waiting list without an offer before the day |
+
+`403 Forbidden` when the reservation is someone else's.
+
+### The `attendance` object
+
+Every reservation the app reads (`GET /api/me/reservations`,
+`GET /api/reservations/{id}`, `POST …/confirm`) and the ticket's reservation
+(`GET /api/me/ticket`) carry:
+
+```json
+"attendance": {
+  "can_confirm": true,
+  "confirmed_at": null,
+  "confirm_opens_at": "2026-12-11T00:00:00+00:00",
+  "seat_offered": false,
+  "shuttle": {
+    "pickup_point": "Place Mohammed V",
+    "pickup_point_ar": "ساحة محمد الخامس",
+    "pickup_at": "2026-12-12T17:30:00+00:00",
+    "return_point": "Hay Hassani",
+    "return_point_ar": "الحي الحسني"
+  }
+}
+```
+
+- `can_confirm`: « Je viens » can be said now.
+- `confirm_opens_at`: approved reservations only.
+- `seat_offered`: on the waiting list, a freed seat was offered to them.
+- `shuttle`: null when there is none. `pickup_*` is the recording's outbound
+  shuttle (left out when they said they come straight to the studio);
+  `return_*` the stop they chose for the way back.
+
+### Reminders (push)
+
+Data payload `{ "type": "reservation", "reservation_id": "…", "kind": "…" }`,
+opened on « Ma réservation »:
+
+| `kind` | When |
+|--------|------|
+| `reminder_day_before` | The day before, 18:00–22:00, not confirmed yet: « Tu viens toujours ? » |
+| `reminder_day_before_confirmed` | Same, already confirmed: « À demain » |
+| `reminder_soon` | About 3 h before the recording |
+| `waitlist_seat_offered` | A seat freed for them on the waiting list |
+| `priority_reduced` | (no `reservation_id`) priority reduced after two absences |
+
+The time and the shuttle (outbound pickup, return stop) are in the text.
 
 ---
 

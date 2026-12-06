@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:aji_tfarraj/features/referral/data/referral_attribution_service.dart';
+import 'package:aji_tfarraj/features/attribution/data/attribution_service.dart';
 
 /// Service that listens for incoming deep links (Universal Links / App Links)
 /// and routes referral magic links (/r/{token}) to the appropriate screen.
@@ -41,6 +42,10 @@ class DeepLinkService {
       if (uri.scheme == 'ajitfarraj' && uri.host == 'oauth') {
         return;
       }
+
+      // Acquisition : les UTM du lien (et le jeton d'un lien de chargé
+      // public). Sans UTM ni jeton, rien n'est noté.
+      _ref.read(attributionServiceProvider).recordUri(uri);
 
       // Match /r/{token} referral magic links (works for both the https App Link
       // and any custom-scheme variant — we only read pathSegments, never origin).

@@ -58,6 +58,9 @@ class AppConfig {
   static const String myReservations = '/api/me/reservations';
   static String reservationDetail(int id) => '/api/reservations/$id';
   static String cancelReservation(int id) => '/api/reservations/$id/cancel';
+
+  /// « Je viens » (la veille, ou une place proposée de la liste d'attente).
+  static String confirmReservation(int id) => '/api/reservations/$id/confirm';
   static const String myTicket = '/api/me/ticket';
 
   // Referral / Parrainage

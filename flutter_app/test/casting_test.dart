@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aji_tfarraj/features/casting/domain/casting_models.dart';
 import 'package:aji_tfarraj/features/casting/domain/casting_pose.dart';
+import 'package:aji_tfarraj/features/videos/domain/video_item.dart';
 
 /// The book decides whether someone can be put forward at all, and the poses
 /// decide whether forty books can be compared. A parsing slip here either hides
@@ -64,7 +65,11 @@ void main() {
               },
           'photos': photos ??
               [
-                {'pose': 'full_front', 'url': 'https://x/1.jpg', 'required': true},
+                {
+                  'pose': 'full_front',
+                  'url': 'https://x/1.jpg',
+                  'required': true
+                },
               ],
           'missing_poses': missing ?? ['full_profile', 'portrait'],
           'is_complete': complete,
@@ -94,8 +99,8 @@ void main() {
     test('missing poses are read back as poses, not strings', () {
       final book = CastingBook.fromJson(payload());
 
-      expect(book.missingPoses,
-          [CastingPose.fullProfile, CastingPose.portrait]);
+      expect(
+          book.missingPoses, [CastingPose.fullProfile, CastingPose.portrait]);
     });
 
     /// A pose a newer server introduced is dropped rather than guessed at:
@@ -174,7 +179,8 @@ void main() {
     });
 
     test('the Arabic title falls back to French when absent', () {
-      expect(CastingCall.fromJson(call(titleAr: 'كاستينغ')).localizedTitle(true),
+      expect(
+          CastingCall.fromJson(call(titleAr: 'كاستينغ')).localizedTitle(true),
           'كاستينغ');
       expect(CastingCall.fromJson(call()).localizedTitle(true),
           'Figuration série ramadan');
@@ -372,6 +378,133 @@ void main() {
 
       expect(b.studioVerified, isFalse);
       expect(b.studioShotOn, isNull);
+    });
+  });
+  group('videos and the external form', () {
+    Map<String, dynamic> call([Map<String, dynamic> extra = const {}]) => {
+          'id': 7,
+          'type': 'casting',
+          'title': 'Figuration',
+          ...extra,
+        };
+
+    test('videos keep the admin\'s order and their kind', () {
+      final c = CastingCall.fromJson(call({
+        'videos': [
+          {
+            'type': 'link',
+            'url': 'https://instagram.com/reel/x',
+            'platform': 'instagram'
+          },
+          {
+            'type': 'file',
+            'url': 'https://api.test/media/castings/videos/a.mp4'
+          },
+          {
+            'type': 'link',
+            'url': 'https://youtu.be/dQw4w9WgXcQ',
+            'platform': 'youtube',
+            'thumbnail_url': 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+          },
+        ],
+      }));
+
+      expect(c.videos.map((v) => v.kind), [
+        VideoItemKind.link,
+        VideoItemKind.file,
+        VideoItemKind.link,
+      ]);
+      expect(c.videos.first.platform, 'instagram');
+      expect(c.videos[2].thumbnailUrl, isNotNull);
+      // No count sent (detail payload): counted from the list.
+      expect(c.videoCount, 3);
+    });
+
+    /// A tile that opens nothing is worse than no tile.
+    test('a video of an unknown kind or with no web address is dropped', () {
+      final c = CastingCall.fromJson(call({
+        'videos': [
+          {'type': 'hologram', 'url': 'https://a.ma/x'},
+          {'type': 'file', 'url': 'javascript:alert(1)'},
+          {'type': 'link'},
+          'garbage',
+          {'type': 'file', 'url': 'https://a.ma/ok.mp4'},
+        ],
+      }));
+
+      expect(c.videos, hasLength(1));
+      expect(c.videos.single.url, 'https://a.ma/ok.mp4');
+    });
+
+    test('the list carries a count without the videos', () {
+      final c =
+          CastingCall.fromJson(call({'video_count': 2, 'has_form': true}));
+
+      expect(c.videos, isEmpty);
+      expect(c.videoCount, 2);
+      expect(c.hasForm, isTrue);
+    });
+
+    test('the form and its label are read, Arabic falling back to French', () {
+      final c = CastingCall.fromJson(call({
+        'form_url': ' https://forms.gle/abc ',
+        'form_label': 'Je m\'inscris',
+        'form_label_ar': '  ',
+      }));
+
+      expect(c.formUrl, 'https://forms.gle/abc');
+      expect(c.hasForm, isTrue);
+      expect(c.localizedFormLabel(false), 'Je m\'inscris');
+      expect(c.localizedFormLabel(true), 'Je m\'inscris');
+    });
+
+    test('no label means the default wording', () {
+      final c =
+          CastingCall.fromJson(call({'form_url': 'https://forms.gle/abc'}));
+
+      expect(c.localizedFormLabel(false), isNull);
+    });
+
+    test('a form that is not a web address is no form', () {
+      final c = CastingCall.fromJson(call({'form_url': 'intent://x'}));
+
+      expect(c.formUrl, isNull);
+      expect(c.hasForm, isFalse);
+    });
+
+    /// An older server says nothing: the app was the only way to apply, and
+    /// reading silence as "form only" would hide the apply button from everyone.
+    test('silence means members apply in the app', () {
+      expect(CastingCall.fromJson(call()).applyInApp, isTrue);
+      expect(
+        CastingCall.fromJson(call({'apply_in_app': false})).applyInApp,
+        isFalse,
+      );
+    });
+  });
+
+  group('days left to apply', () {
+    CastingCall closing(DateTime? at) => CastingCall(
+          id: 1,
+          type: CastingType.casting,
+          title: 'x',
+          closesAt: at,
+        );
+    final now = DateTime(2026, 12, 5, 15, 30);
+
+    test('a call closing tonight is on its last day', () {
+      expect(closing(DateTime(2026, 12, 5, 23, 59, 59)).daysLeft(now), 0);
+    });
+
+    test('counted on the calendar, not in 24-hour blocks', () {
+      // Tomorrow at 00:10 is "1 day", even though it is 9 hours away.
+      expect(closing(DateTime(2026, 12, 6, 0, 10)).daysLeft(now), 1);
+      expect(closing(DateTime(2026, 12, 8, 23, 59)).daysLeft(now), 3);
+    });
+
+    test('never negative, and null when the call never closes', () {
+      expect(closing(DateTime(2026, 12, 1)).daysLeft(now), 0);
+      expect(closing(null).daysLeft(now), isNull);
     });
   });
 }

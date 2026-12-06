@@ -4,7 +4,78 @@ Ce que chaque version a apporté, et ce qu'il faut savoir à son sujet. Les
 notes pour les stores s'écrivent à partir d'ici (Play : 500 caractères par
 langue).
 
-## 1.1.31 (68) — à publier
+## 1.1.32 (69) — à publier
+
+- **Casting refait** : l'écran des castings et la fiche d'un casting sont
+  plus vivants et plus clairs (grandes affiches, date limite bien visible,
+  animations).
+- **Vidéos et reels** sur un casting et sur une émission : l'équipe ajoute
+  depuis le panneau des vidéos (MP4, lues dans l'app en plein écran
+  vertical) ou des liens Instagram / TikTok / YouTube / Facebook (ouverts
+  dans leur app). Section « Vidéos » sur la page de l'émission, seulement
+  quand il y en a.
+- **Formulaire externe** sur un casting : un bouton mène au formulaire de
+  la production ; en mode « formulaire seul », on ne candidate pas dans
+  l'app. **Il faut le serveur à jour** (fait : backend #596).
+- **Règles du tournage** : 6ᵉ règle « Objets personnels » — la production
+  n'est pas responsable de la perte ou du vol des affaires (FR / AR).
+- **Google Analytics** : le rôle de l'utilisateur part en propriété
+  `user_role` (client, staff, admin, scanner, charge_public).
+- **« Je viens / Je ne viens plus » la veille** : à partir de la veille du
+  tournage, une carte sur le billet, sur « Ma réservation » et dans la liste
+  demande « Demain à 20:00 : vous venez toujours ? ». « Je viens » confirme
+  (un appel de moins pour l'équipe) ; « Je ne viens plus » libère la place,
+  proposée aussitôt à la personne suivante de la liste d'attente.
+- **Place proposée de la liste d'attente** : « Une place s'est libérée ! »
+  avec « Je viens » ; l'équipe confirme la place et le billet arrive comme
+  d'habitude.
+- **Rappels push** la veille au soir et 3 h avant, avec l'heure et la
+  navette ; un toucher ouvre « Ma réservation ».
+- **Navette** : départ de l'aller (lieu, heure) et arrêt du retour, sur le
+  billet et sur « Ma réservation ».
+- **Bonus présence** : « +10 points bonus à chaque présence » sur l'écran
+  Fidélité, et une ligne « Bonus présence » dans l'historique.
+- **Priorité réduite** après deux absences sans prévenir : un bandeau rouge
+  dans « Mes réservations » et sur Fidélité explique pourquoi et comment la
+  retrouver (venir au prochain tournage).
+- Il faut le serveur à jour (`docs/attendance.md` côté serveur) ; sur un
+  ancien serveur, rien de tout ça ne s'affiche et l'app reste comme avant.
+- **Prochaines émissions** sur l'accueil (les 4 prochains tournages, toutes
+  émissions confondues) et un agenda complet groupé par jour.
+- **« M'alerter »** sur un tournage complet : une notification quand une
+  place se libère. **Il faut le serveur à jour** (3 routes, voir
+  `upcoming-and-seat-alerts.md`) ; sans lui, l'app répond « L'alerte arrive
+  bientôt ».
+- **Ma fidélité** sur l'accueil : points, niveau et progression ; le niveau
+  aussi sur l'écran Fidélité.
+- **Acquisition** : la provenance de chaque installation (referrer Play,
+  liens marqués) part à Firebase et au serveur (`POST /api/me/attribution`,
+  à créer) ; les liens de parrainage partagés partent marqués. Voir
+  `acquisition.md`.
+- Les notifications Wafacash, dépenses et paie ouvrent enfin leur écran au
+  toucher (elles menaient à l'accueil).
+- Fiche Google Play FR / AR / EN dans le dépôt (`play-store-listing.md`).
+- **Taux d'ouverture des notifications** : quand on ouvre une notification
+  envoyée depuis le panneau (toucher la notification, ou « Ouvrir » sur le
+  bandeau app ouverte), l'app le dit au serveur (`POST /api/push/opened`,
+  avec le jeton FCM du téléphone, sans connexion requise) et à Google
+  Analytics (`notification_open`). Le panneau affiche alors, pour chaque
+  envoi, combien de personnes l'ont ouvert. Les téléphones pas encore à jour
+  ne comptent pas : les premiers taux seront sous-estimés. Voir
+  `push-notifications.md`.
+- **Une réservation qui ne passera pas se voit avant d'appuyer** : déjà
+  réservé, refusé, complet, moins de 18 ans, déjà confirmé(e) le même jour
+  sur une autre émission, profil incomplet (avec les champs qui manquent).
+  La barre « Réserver » de l'émission, les cartes des épisodes et l'écran de
+  réservation le disent à la place du bouton, et le bouton mène à la sortie
+  (« Voir ma réservation », « Compléter mon profil ») quand il y en a une.
+  La fenêtre « Profil incomplet » après l'appui disparaît.
+- **Événement `reserve_error`** (raison, `precheck` ou `server`) pour
+  mesurer ces blocages : voir `docs/reserve-errors.md`.
+- « Complet » renvoyé par le serveur s'affichait en anglais (« Not enough
+  seats available ») : il est maintenant reconnu et traduit.
+
+## 1.1.31 (68) — construite le 3 décembre 2026
 
 - **« Je ne peux plus venir »** : une réservation confirmée peut être
   annulée par le public lui-même, jusqu'au début du tournage (depuis le

@@ -363,6 +363,14 @@ The backend sends notifications in three formats:
    - `type: "ticket"` → `/ticket`
    - `type: "system"` → `/home`
 
+The attendance pushes (`kind`: `reminder_day_before`,
+`reminder_day_before_confirmed`, `reminder_soon`, `waitlist_seat_offered`)
+are `type: "reservation"` with a `reservation_id`: they open « Ma
+réservation », where « Je viens / Je ne viens plus » is asked.
+`kind: "priority_reduced"` has no id: it opens « Mes réservations » and the
+app reads the profile again for the banner. Any `type: "reservation"` push
+in the foreground refreshes the reservations and the tickets.
+
 ---
 
 ## Testing Guide
@@ -513,3 +521,39 @@ test » sur son compte, app fermée puis en arrière-plan.
 
 Ouvrir un écran depuis une notification : `data.deep_link`, par exemple
 `/show/{id}` (autorisé dans `PushRouter`, sur toutes les versions en magasin).
+
+---
+
+## Moins de notifications, mais mieux (décembre 2026)
+
+D'après Google Analytics, l'app sert de midi à 1 h du matin, surtout l'après-midi
+et le soir, presque pas le matin. Le panneau (Communication → Notifications)
+envoie donc **moins, mais mieux** :
+
+- **Ciblage** : villes, sexe (pour une émission qui le demande), et « Déjà
+  venus à » (les gens scannés présents à une émission donnée).
+- **Créneau 15 h – 22 h** (heure du Maroc) par défaut : hors créneau, l'envoi
+  est programmé pour 15 h et peut être annulé jusque-là. « Tout de suite »
+  reste possible pour une urgence.
+- **Taux d'ouverture** : chaque envoi porte `data.campaign_id` (l'id de la
+  ligne de l'historique). L'app le renvoie quand la notification est ouverte.
+
+Côté app (`PushService._reportOpen`) :
+
+| Geste | Compté |
+|-------|--------|
+| Toucher la notification, app fermée ou en arrière-plan (`onMessageOpenedApp`, `getInitialMessage`) | oui |
+| Toucher la notification locale affichée app ouverte (le `campaign_id` est dans le payload local) | oui |
+| « Ouvrir » sur le bandeau app ouverte | oui |
+| « Fermer », ou la notification ignorée | non |
+
+- `POST /api/push/opened` `{ campaign_id, token }` : **public**, le jeton FCM
+  identifie le téléphone (une session Sanctum expire au bout de 7 jours ; un 401
+  ne doit jamais déclencher « session expirée » pour une statistique). Réponse
+  toujours 204 ; le serveur compte une fois par envoi et par appareil.
+- Un open qui arrive avant `setRef` (démarrage à froid) est gardé et envoyé dès
+  que `setRef` passe.
+- Google Analytics reçoit aussi `notification_open` (`campaign_id`).
+- Les notifications sans `campaign_id` (réservation, support, Wafacash…) ne
+  sont pas comptées.
+
